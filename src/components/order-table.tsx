@@ -24,10 +24,21 @@ const DEFAULT_STATUS_OPTIONS = [
   "Request rejected",
 ];
 
+const BLANK = "(Blanks)";
+
+/** Columns with a Sheets-style ▾ filter in the header, instead of a separate
+ *  toolbar dropdown per column. */
+type FilterCol = "website" | "salesPerson" | "processor" | "processingStatus";
+const FILTER_COLS: FilterCol[] = ["website", "salesPerson", "processor", "processingStatus"];
+
+function valueOrBlank(v: string | null | undefined): string {
+  return v && v.trim() ? v : BLANK;
+}
+
 interface OrderTableProps {
   orders: Order[];
   role: Role;
-  /** Show sell price / profit columns. Admin + accountant always; sales always (cost is separate). */
+  /** Show the sell price column. Admin + accountant always; sales always (cost is separate). */
   showFinancials: boolean;
   /** Show the cost price column. Admin/accountant/processor/outreacher always; sales only if admin granted it to that person. */
   showCostPrice: boolean;
@@ -50,8 +61,6 @@ interface OrderTableProps {
   canDelete?: boolean;
   /** Adds Target URL / Anchor text / Live URL / Link status columns. */
   showLiveLinkColumns?: boolean;
-  /** Adds a Processor filter dropdown to the toolbar, next to the status filter. */
-  showProcessorFilter?: boolean;
 }
 
 export default function OrderTable({
@@ -67,12 +76,10 @@ export default function OrderTable({
   canEditPaymentStatus = false,
   canDelete = false,
   showLiveLinkColumns = false,
-  showProcessorFilter = false,
 }: OrderTableProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("All");
-  const [processorFilter, setProcessorFilter] = useState<string>("All");
+  const [columnFilters, setColumnFilters] = useState<Partial<Record<FilterCol, Set<string>>>>({});
   const [showFinished, setShowFinished] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Optimistic local edits, keyed by order ID, layered on top of `orders` so
@@ -102,34 +109,47 @@ export default function OrderTable({
     router.refresh();
   }
 
-  const statuses = useMemo(() => {
-    const set = new Set(displayed.map((o) => o.processingStatus));
-    return ["All", ...Array.from(set)];
-  }, [displayed]);
-
   const statusOptions = useMemo(() => {
     const set = new Set([...DEFAULT_STATUS_OPTIONS, ...displayed.map((o) => o.processingStatus)]);
     return Array.from(set);
   }, [displayed]);
 
-  const processors = useMemo(() => {
-    const set = new Set(displayed.map((o) => o.processor).filter(Boolean));
-    return ["All", ...Array.from(set).sort()];
+  const columnOptions = useMemo(() => {
+    const make = (key: FilterCol) =>
+      Array.from(new Set(displayed.map((o) => valueOrBlank(o[key] as string)))).sort();
+    return {
+      website: make("website"),
+      salesPerson: make("salesPerson"),
+      processor: make("processor"),
+      processingStatus: make("processingStatus"),
+    };
   }, [displayed]);
+
+  function setColumnFilter(col: FilterCol, next: Set<string> | undefined) {
+    setColumnFilters((prev) => ({ ...prev, [col]: next }));
+  }
+
+  const filterProps = (col: FilterCol): ColumnFilterProps => ({
+    options: columnOptions[col],
+    selected: columnFilters[col],
+    onChange: (next) => setColumnFilter(col, next),
+  });
 
   const filtered = useMemo(() => {
     return displayed.filter((o) => {
       const finished = isOrderFinished(o);
       if (finished && !showFinished) return false;
-      if (statusFilter !== "All" && o.processingStatus !== statusFilter) return false;
-      if (processorFilter !== "All" && o.processor !== processorFilter) return false;
+      for (const col of FILTER_COLS) {
+        const set = columnFilters[col];
+        if (set && !set.has(valueOrBlank(o[col] as string))) return false;
+      }
       if (search) {
         const haystack = `${o.orderId} ${o.client} ${o.website} ${o.salesPerson} ${o.processor}`.toLowerCase();
         if (!haystack.includes(search.toLowerCase())) return false;
       }
       return true;
     });
-  }, [displayed, statusFilter, processorFilter, search, showFinished]);
+  }, [displayed, columnFilters, search, showFinished]);
 
   const selected = selectedId ? displayed.find((o) => o.orderId === selectedId) ?? null : null;
 
@@ -142,30 +162,6 @@ export default function OrderTable({
           placeholder="Search order ID, client, site, sales, processor…"
           className="w-72 rounded-md border border-slate-300 px-3 py-1.5 text-sm"
         />
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
-        >
-          {statuses.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-        {showProcessorFilter && (
-          <select
-            value={processorFilter}
-            onChange={(e) => setProcessorFilter(e.target.value)}
-            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
-          >
-            {processors.map((p) => (
-              <option key={p} value={p}>
-                {p === "All" ? "All processors" : p}
-              </option>
-            ))}
-          </select>
-        )}
         <label className="flex items-center gap-2 text-sm text-slate-600">
           <input
             type="checkbox"
@@ -181,32 +177,29 @@ export default function OrderTable({
         <table className="min-w-full divide-y divide-slate-200 text-sm">
           <thead className="bg-slate-50">
             <tr>
-              <th className="px-3 py-2 text-left font-medium text-slate-500">Order ID</th>
-              <th className="px-3 py-2 text-left font-medium text-slate-500">Age</th>
-              <th className="px-3 py-2 text-left font-medium text-slate-500">Client</th>
-              <th className="px-3 py-2 text-left font-medium text-slate-500">Website</th>
-              <th className="px-3 py-2 text-left font-medium text-slate-500">Sales</th>
-              <th className="px-3 py-2 text-left font-medium text-slate-500">Processor</th>
-              <th className="px-3 py-2 text-left font-medium text-slate-500">Status</th>
+              <th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Order ID</th>
+              <th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Age</th>
+              <th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Client</th>
+              <Th label="Website" filter={filterProps("website")} />
+              <Th label="Sales" filter={filterProps("salesPerson")} />
+              <Th label="Processor" filter={filterProps("processor")} />
+              <Th label="Status" filter={filterProps("processingStatus")} />
               {showFinancials && (
-                <th className="px-3 py-2 text-right font-medium text-slate-500">Sell</th>
+                <th className="whitespace-nowrap px-3 py-2 text-right font-medium text-slate-500">Sell</th>
               )}
               {showCostPrice && (
-                <th className="px-3 py-2 text-right font-medium text-slate-500">Cost</th>
-              )}
-              {showFinancials && (
-                <th className="px-3 py-2 text-right font-medium text-slate-500">Profit</th>
+                <th className="whitespace-nowrap px-3 py-2 text-right font-medium text-slate-500">Cost</th>
               )}
               {showInvoice && (
-                <th className="px-3 py-2 text-left font-medium text-slate-500">Invoice</th>
+                <th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Invoice</th>
               )}
-              <th className="px-3 py-2 text-left font-medium text-slate-500">Live date</th>
+              <th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Live date</th>
               {showLiveLinkColumns && (
                 <>
-                  <th className="px-3 py-2 text-left font-medium text-slate-500">Target URL</th>
-                  <th className="px-3 py-2 text-left font-medium text-slate-500">Anchor text</th>
-                  <th className="px-3 py-2 text-left font-medium text-slate-500">Live URL</th>
-                  <th className="px-3 py-2 text-left font-medium text-slate-500">Link status</th>
+                  <th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Target URL</th>
+                  <th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Anchor text</th>
+                  <th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Live URL</th>
+                  <th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Link status</th>
                 </>
               )}
             </tr>
@@ -221,15 +214,15 @@ export default function OrderTable({
                   isAdvanceRequested(o) && "bg-orange-50"
                 )}
               >
-                <td className="px-3 py-2 font-medium text-slate-800">{o.orderId}</td>
-                <td className="px-3 py-2">
+                <td className="whitespace-nowrap px-3 py-2 font-medium text-slate-800">{o.orderId}</td>
+                <td className="whitespace-nowrap px-3 py-2">
                   <AgeBadge days={o.ageDays} late={isLate(o)} />
                 </td>
                 <td className="px-3 py-2 text-slate-700">{o.client}</td>
                 <td className="px-3 py-2 text-slate-700">{o.website}</td>
-                <td className="px-3 py-2 text-slate-700">{o.salesPerson}</td>
-                <td className="px-3 py-2 text-slate-700">{o.processor}</td>
-                <td className="px-3 py-2">
+                <td className="whitespace-nowrap px-3 py-2 text-slate-700">{o.salesPerson}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-slate-700">{o.processor}</td>
+                <td className="whitespace-nowrap px-3 py-2">
                   {canEditStatus ? (
                     <StatusSelect
                       orderId={o.orderId}
@@ -242,18 +235,15 @@ export default function OrderTable({
                   )}
                 </td>
                 {showFinancials && (
-                  <td className="px-3 py-2 text-right text-slate-700">${o.sellPrice}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-right text-slate-700">${o.sellPrice}</td>
                 )}
                 {showCostPrice && (
-                  <td className="px-3 py-2 text-right text-slate-700">${o.costPrice}</td>
-                )}
-                {showFinancials && (
-                  <td className="px-3 py-2 text-right font-medium text-slate-800">${o.profit}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-right text-slate-700">${o.costPrice}</td>
                 )}
                 {showInvoice && (
                   <td className="px-3 py-2 text-slate-500">{o.invoiceToClient || "-"}</td>
                 )}
-                <td className="px-3 py-2 text-slate-500">{formatDisplayDate(o.liveDate)}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-slate-500">{formatDisplayDate(o.liveDate)}</td>
                 {showLiveLinkColumns && (
                   <>
                     <td className="px-3 py-2">
@@ -265,7 +255,7 @@ export default function OrderTable({
                     <td className="px-3 py-2">
                       <TruncatedLink url={o.liveUrl} />
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="whitespace-nowrap px-3 py-2">
                       <Badge>{o.linkStatus || "Not checked"}</Badge>
                     </td>
                   </>
@@ -277,7 +267,7 @@ export default function OrderTable({
                 <td
                   colSpan={
                     7 +
-                    (showFinancials ? 2 : 0) +
+                    (showFinancials ? 1 : 0) +
                     (showCostPrice ? 1 : 0) +
                     (showInvoice ? 1 : 0) +
                     1 +
@@ -331,6 +321,84 @@ function TruncatedLink({ url }: { url: string }) {
     >
       {url}
     </a>
+  );
+}
+
+export interface ColumnFilterProps {
+  /** Every distinct value present in this column (blanks shown as "(Blanks)"). */
+  options: string[];
+  /** Which values currently pass the filter. undefined = no filter, show everything. */
+  selected: Set<string> | undefined;
+  onChange: (next: Set<string> | undefined) => void;
+}
+
+function Th({ label, filter }: { label: string; filter: ColumnFilterProps }) {
+  return (
+    <th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">
+      <span className="inline-flex items-center gap-1">
+        {label}
+        <ColumnFilterButton {...filter} />
+      </span>
+    </th>
+  );
+}
+
+function ColumnFilterButton({ options, selected, onChange }: ColumnFilterProps) {
+  const [open, setOpen] = useState(false);
+  const active = selected !== undefined;
+  const effectiveSelected = selected ?? new Set(options);
+
+  function toggle(opt: string) {
+    const next = new Set(effectiveSelected);
+    if (next.has(opt)) next.delete(opt);
+    else next.add(opt);
+    onChange(next.size === options.length ? undefined : next);
+  }
+
+  return (
+    <span className="relative inline-block font-normal" onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className={clsx(
+          "rounded px-1 text-[10px] leading-none",
+          active ? "text-brand-600" : "text-slate-400 hover:text-slate-600"
+        )}
+        title="Filter this column"
+      >
+        ▾{active && <span className="ml-0.5 inline-block h-1 w-1 rounded-full bg-brand-500 align-middle" />}
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          <div className="absolute left-0 z-20 mt-1 w-48 rounded-md border border-slate-200 bg-white p-2 font-normal text-slate-700 shadow-lg">
+            <div className="mb-1 flex justify-between text-[11px]">
+              <button className="text-brand-600 hover:underline" onClick={() => onChange(undefined)}>
+                Select all
+              </button>
+              <button className="text-slate-400 hover:underline" onClick={() => onChange(new Set())}>
+                Clear
+              </button>
+            </div>
+            <div className="max-h-48 space-y-0.5 overflow-y-auto">
+              {options.map((opt) => (
+                <label
+                  key={opt}
+                  className="flex cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 text-xs hover:bg-slate-50"
+                >
+                  <input
+                    type="checkbox"
+                    checked={effectiveSelected.has(opt)}
+                    onChange={() => toggle(opt)}
+                  />
+                  {opt}
+                </label>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+    </span>
   );
 }
 

@@ -163,7 +163,6 @@ export default function SalesView({
         canEditPaymentStatus
         canDelete
         showLiveLinkColumns
-        showProcessorFilter
       />
 
       {showAddOrder && (

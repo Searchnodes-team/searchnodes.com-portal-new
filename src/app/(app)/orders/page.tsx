@@ -23,7 +23,6 @@ export default async function OrdersPage() {
         canEditPaymentStatus
         canDelete
         showLiveLinkColumns
-        showProcessorFilter
       />
     </div>
   );
