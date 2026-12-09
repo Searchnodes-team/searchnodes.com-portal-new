@@ -52,6 +52,9 @@ const FIELD_ROLES: Partial<Record<EditableOrderField, Role[]>> = {
   liveDate: ["processor"],
   writing: ["processor"],
   processorNotes: ["processor"],
+  linkStatus: ["processor"],
+  lastLinkCheck: ["processor"],
+  linkCheckNote: ["processor"],
 };
 
 function canEditField(role: Role, field: EditableOrderField): boolean {
@@ -109,6 +112,19 @@ export async function updateOrderStatusAction(orderId: string, status: string): 
     }
   }
   return updateOrderFieldAction(orderId, "processingStatus", status, extraPatch);
+}
+
+/**
+ * Manually correcting a link's status (e.g. the automated checker flagged it
+ * REMOVED by mistake — a script hiccup, a redirect it didn't follow, a page
+ * that was briefly down — and a human confirms the link is actually still
+ * live) always stamps today as the last-checked date, the same way any other
+ * check (automated or manual) would.
+ */
+export async function updateLinkStatusAction(orderId: string, status: string): Promise<ActionResult> {
+  return updateOrderFieldAction(orderId, "linkStatus", status, {
+    lastLinkCheck: new Date().toISOString().slice(0, 10),
+  });
 }
 
 /**

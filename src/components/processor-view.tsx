@@ -31,8 +31,21 @@ export const STATUS_OPTIONS = [
   "Request rejected",
 ];
 
-type FilterCol = "website" | "dealType" | "processingStatus" | "paymentToVendor" | "writing";
-const FILTER_COLS: FilterCol[] = ["website", "dealType", "processingStatus", "paymentToVendor", "writing"];
+type FilterCol =
+  | "website"
+  | "dealType"
+  | "processingStatus"
+  | "linkStatus"
+  | "paymentToVendor"
+  | "writing";
+const FILTER_COLS: FilterCol[] = [
+  "website",
+  "dealType",
+  "processingStatus",
+  "linkStatus",
+  "paymentToVendor",
+  "writing",
+];
 type BulkField = "processingStatus" | "paymentToVendor" | "writing";
 
 function valueOrBlank(v: string | null | undefined): string {
@@ -125,6 +138,7 @@ export default function ProcessorView({ orders, processors }: ProcessorViewProps
       website: make("website"),
       dealType: make("dealType"),
       processingStatus: make("processingStatus"),
+      linkStatus: make("linkStatus"),
       paymentToVendor: make("paymentToVendor"),
       writing: make("writing"),
     };
@@ -141,7 +155,7 @@ export default function ProcessorView({ orders, processors }: ProcessorViewProps
         if (!pm || pm.label !== effectivePayMonth) return false;
       }
       if (search) {
-        const haystack = `${o.orderId} ${o.website} ${o.processor} ${o.vendorName}`.toLowerCase();
+        const haystack = `${o.orderId} ${o.website} ${o.processor} ${o.vendorName} ${o.targetUrl} ${o.anchorText}`.toLowerCase();
         if (!haystack.includes(search.toLowerCase())) return false;
       }
       for (const col of FILTER_COLS) {
@@ -317,7 +331,7 @@ export default function ProcessorView({ orders, processors }: ProcessorViewProps
           ))}
         </select>
         <span className="hidden text-xs text-slate-400 sm:inline">
-          Click a column heading to sort it, or use the ▾ to filter it — like in Sheets.
+          Click a row to edit it. Click a column heading to sort, or use the ▾ to filter — like in Sheets.
         </span>
         <span className="ml-auto whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-500">
           {sorted.length} orders
@@ -366,6 +380,7 @@ export default function ProcessorView({ orders, processors }: ProcessorViewProps
           website: filterProps("website"),
           dealType: filterProps("dealType"),
           processingStatus: filterProps("processingStatus"),
+          linkStatus: filterProps("linkStatus"),
           paymentToVendor: filterProps("paymentToVendor"),
           writing: filterProps("writing"),
         }}

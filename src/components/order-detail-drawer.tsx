@@ -9,12 +9,14 @@ import {
   updateOrderStatusAction,
   updateInvoiceAction,
   updateProcessorFieldAction,
+  updateLinkStatusAction,
   type EditableOrderField,
 } from "@/lib/order-actions";
 
 export const DEAL_TYPE_OPTIONS = ["Direct deal", "Via vendor", "Linkvista"];
 export const PAYMENT_TO_VENDOR_OPTIONS = ["Pending", "Advance requested", "Done"];
 export const WRITING_OPTIONS = ["Not started", "In progress", "Done"];
+export const LINK_STATUS_OPTIONS = ["OK", "REMOVED", "CHANGED", "PAGE DOWN"];
 
 function Field({ label, value }: { label: string; value: ReactNode }) {
   return (
@@ -228,8 +230,31 @@ export default function OrderDetailDrawer({
               order.writing || "-"
             )}
           </EditableDt>
-          <Field label="Link status" value={order.linkStatus} />
+          <EditableDt label="Link status">
+            {canEditProcessorFields ? (
+              <LinkStatusEditor
+                orderId={order.orderId}
+                value={order.linkStatus}
+                onSaved={(status, extra) => onSaved?.({ linkStatus: status, ...extra })}
+              />
+            ) : (
+              order.linkStatus || "Not checked yet"
+            )}
+          </EditableDt>
           <Field label="Last link check" value={formatDisplayDate(order.lastLinkCheck)} />
+          <EditableDt label="Link check note">
+            {canEditProcessorFields ? (
+              <TextEditor
+                orderId={order.orderId}
+                field="linkCheckNote"
+                value={order.linkCheckNote}
+                placeholder="e.g. script mistake, confirmed live manually"
+                onSaved={(v) => onSaved?.({ linkCheckNote: v })}
+              />
+            ) : (
+              order.linkCheckNote || "-"
+            )}
+          </EditableDt>
         </dl>
 
         <div className="mt-6 space-y-3">
@@ -336,6 +361,54 @@ export function StatusEditor({
       >
         {!options.includes(value) && <option value={value}>{value}</option>}
         {options.map((s) => (
+          <option key={s} value={s}>
+            {s}
+          </option>
+        ))}
+      </select>
+      <SaveStatus pending={pending} error={error} />
+    </div>
+  );
+}
+
+/**
+ * Link status is normally set by the automated checker (src/app/api/link-check),
+ * but a processor can override it here — e.g. the checker flagged a link REMOVED
+ * by mistake (a script hiccup, a redirect it didn't follow) and the link is
+ * actually still live, so they flip it back to OK themselves. Any manual change
+ * here counts as a fresh check and re-stamps today's date automatically.
+ */
+export function LinkStatusEditor({
+  orderId,
+  value,
+  onSaved,
+}: {
+  orderId: string;
+  value: string;
+  onSaved: (status: string, extra?: Partial<Order>) => void;
+}) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  function handleChange(next: string) {
+    setError(null);
+    startTransition(async () => {
+      const res = await updateLinkStatusAction(orderId, next);
+      if (res.ok) onSaved(next, res.extra as Partial<Order> | undefined);
+      else setError(res.error ?? "Could not save.");
+    });
+  }
+
+  return (
+    <div className="relative">
+      <select
+        value={value}
+        disabled={pending}
+        onChange={(e) => handleChange(e.target.value)}
+        className={clsx("w-full rounded-md border border-slate-300 px-2 py-1 text-sm", pending && "opacity-60")}
+      >
+        {!value && <option value="">Not checked yet</option>}
+        {LINK_STATUS_OPTIONS.map((s) => (
           <option key={s} value={s}>
             {s}
           </option>

@@ -90,4 +90,7 @@ export async function ensureSchema(): Promise<void> {
   await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS live_date TEXT`;
   await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS writing TEXT`;
   await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS processor_notes TEXT`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS link_status TEXT`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS last_link_check TEXT`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS link_check_note TEXT`;
 }

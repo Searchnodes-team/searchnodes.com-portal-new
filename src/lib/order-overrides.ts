@@ -29,6 +29,12 @@ export interface OrderOverrideFields {
   liveDate?: string | null;
   writing?: string | null;
   processorNotes?: string | null;
+  /** OK / REMOVED / CHANGED / PAGE DOWN — set by a processor's manual correction
+   *  or by the automated link checker (see src/app/api/link-check). */
+  linkStatus?: string | null;
+  /** ISO date of the last time the link was checked, manually or automatically. */
+  lastLinkCheck?: string | null;
+  linkCheckNote?: string | null;
 }
 
 export interface OrderOverride extends OrderOverrideFields {
@@ -51,6 +57,9 @@ interface OverrideRow {
   live_date: string | null;
   writing: string | null;
   processor_notes: string | null;
+  link_status: string | null;
+  last_link_check: string | null;
+  link_check_note: string | null;
   updated_by: string | null;
   updated_at: string;
 }
@@ -70,6 +79,9 @@ function rowToOverride(r: OverrideRow): OrderOverride {
     liveDate: r.live_date,
     writing: r.writing,
     processorNotes: r.processor_notes,
+    linkStatus: r.link_status,
+    lastLinkCheck: r.last_link_check,
+    linkCheckNote: r.link_check_note,
     updatedBy: r.updated_by,
     updatedAt: r.updated_at,
   };
@@ -116,6 +128,9 @@ export function applyOverrides(
       liveDate: ov.liveDate ?? o.liveDate,
       writing: ov.writing ?? o.writing,
       processorNotes: ov.processorNotes ?? o.processorNotes,
+      linkStatus: ov.linkStatus ?? o.linkStatus,
+      lastLinkCheck: ov.lastLinkCheck ?? o.lastLinkCheck,
+      linkCheckNote: ov.linkCheckNote ?? o.linkCheckNote,
     };
   });
 }
@@ -138,6 +153,9 @@ const COLUMN_MAP: Record<keyof OrderOverrideFields, string> = {
   liveDate: "live_date",
   writing: "writing",
   processorNotes: "processor_notes",
+  linkStatus: "link_status",
+  lastLinkCheck: "last_link_check",
+  linkCheckNote: "link_check_note",
 };
 
 /** Saves one or more fields for an order. Only the fields passed are changed. */
@@ -161,12 +179,16 @@ export async function upsertOrderOverride(input: UpsertOverrideInput): Promise<v
     INSERT INTO order_overrides (
       order_id, processing_status, invoice_to_client, invoice_from_vendor,
       vendor_name, vendor_contact, deal_type, cost_price, payment_to_vendor,
-      live_url, live_date, writing, processor_notes, updated_by, updated_at
+      live_url, live_date, writing, processor_notes,
+      link_status, last_link_check, link_check_note,
+      updated_by, updated_at
     )
     VALUES (
       ${orderId}, ${merged.processing_status}, ${merged.invoice_to_client}, ${merged.invoice_from_vendor},
       ${merged.vendor_name}, ${merged.vendor_contact}, ${merged.deal_type}, ${merged.cost_price}, ${merged.payment_to_vendor},
-      ${merged.live_url}, ${merged.live_date}, ${merged.writing}, ${merged.processor_notes}, ${updatedBy}, now()
+      ${merged.live_url}, ${merged.live_date}, ${merged.writing}, ${merged.processor_notes},
+      ${merged.link_status}, ${merged.last_link_check}, ${merged.link_check_note},
+      ${updatedBy}, now()
     )
     ON CONFLICT (order_id) DO UPDATE SET
       processing_status = EXCLUDED.processing_status,
@@ -181,6 +203,9 @@ export async function upsertOrderOverride(input: UpsertOverrideInput): Promise<v
       live_date = EXCLUDED.live_date,
       writing = EXCLUDED.writing,
       processor_notes = EXCLUDED.processor_notes,
+      link_status = EXCLUDED.link_status,
+      last_link_check = EXCLUDED.last_link_check,
+      link_check_note = EXCLUDED.link_check_note,
       updated_by = EXCLUDED.updated_by,
       updated_at = EXCLUDED.updated_at
   `;
