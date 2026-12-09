@@ -177,6 +177,34 @@ export function ServiceTile({
   );
 }
 
+/** The assigned sales rep / CRM owner, shown to the client once a request
+ *  has been assigned — mirrors the "Account Manager" field competitors
+ *  surface in account settings. */
+export function AccountManagerCard({ name }: { name: string | null }) {
+  return (
+    <Card className="p-4">
+      <div className="text-xs font-medium uppercase tracking-wide text-adv-fg-faint">Your Account Manager</div>
+      <div className="mt-3 flex items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-sm font-bold text-white">
+          {name ? name.slice(0, 1).toUpperCase() : "?"}
+        </div>
+        <div className="min-w-0">
+          <div className="truncate text-sm font-semibold text-adv-fg">{name ?? "Not yet assigned"}</div>
+          <div className="text-xs text-adv-fg-faint">
+            {name ? "SearchNodes team" : "We'll assign someone shortly"}
+          </div>
+        </div>
+      </div>
+      <a
+        href="#chat"
+        className="mt-3 block w-full rounded-lg border border-adv-border bg-adv-surface-1 py-2 text-center text-xs font-medium text-adv-fg-muted transition hover:bg-adv-surface-2 hover:text-adv-fg"
+      >
+        Message {name ? name.split(" ")[0] : "the team"}
+      </a>
+    </Card>
+  );
+}
+
 /** A small trust/benefit callout — three sit side by side under the fold. */
 export function TrustTile({ title, description }: { title: string; description: string }) {
   return (
