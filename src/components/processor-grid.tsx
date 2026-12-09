@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { Order } from "@/lib/types";
 import { AgeBadge } from "@/components/badge";
-import { isLate, isAdvanceRequested } from "@/lib/business-rules";
+import { getOrderWarnings, isAdvanceRequested, isLate } from "@/lib/business-rules";
 import clsx from "clsx";
 import {
   StatusEditor,
@@ -25,18 +25,43 @@ export interface ColumnFilterProps {
   onChange: (next: Set<string> | undefined) => void;
 }
 
+/** Columns a processor can sort the grid by, click-to-toggle like a spreadsheet. */
+export type SortKey =
+  | "orderId"
+  | "ageDays"
+  | "website"
+  | "dealType"
+  | "costPrice"
+  | "processingStatus"
+  | "liveDate"
+  | "paymentToVendor"
+  | "writing";
+
+export interface SortState {
+  key: SortKey;
+  dir: "asc" | "desc";
+}
+
 /**
  * Processor's "sheet view": every column the Processing sheet had, laid out
  * in the row itself and editable in place — no click-through drawer needed
  * to see or change vendor details, live link, payments, writing status, etc.
  * Column headers with a ▾ work like a Google Sheets filter: pick which
- * values of that column to show.
+ * values of that column to show. Clicking a sortable header's label toggles
+ * sort on that column. The header row and the Order ID column stay pinned
+ * in place while scrolling, like a frozen header/column in Sheets.
  */
 export default function ProcessorGrid({
   orders,
   statusOptions,
   onSaved,
   filters,
+  sort,
+  onSort,
+  selectedIds,
+  onToggleSelect,
+  allVisibleSelected,
+  onToggleSelectAll,
 }: {
   orders: Order[];
   statusOptions: string[];
@@ -48,37 +73,99 @@ export default function ProcessorGrid({
     paymentToVendor: ColumnFilterProps;
     writing: ColumnFilterProps;
   };
+  sort: SortState | null;
+  onSort: (key: SortKey) => void;
+  selectedIds: Set<string>;
+  onToggleSelect: (orderId: string) => void;
+  allVisibleSelected: boolean;
+  onToggleSelectAll: () => void;
 }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
       <table className="min-w-full divide-y divide-slate-200 text-sm">
-        <thead className="bg-slate-50">
+        <thead className="sticky top-0 z-20 bg-slate-50">
           <tr>
-            <Th>Order ID</Th>
-            <Th>Age</Th>
-            <Th filter={filters.website}>Website</Th>
-            <Th filter={filters.dealType}>Deal type</Th>
+            <th className="sticky left-0 z-30 whitespace-nowrap bg-slate-50 px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
+              <span className="inline-flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={allVisibleSelected}
+                  onChange={onToggleSelectAll}
+                  className="h-3.5 w-3.5 rounded border-slate-300"
+                  aria-label="Select all visible orders"
+                />
+                <SortButton
+                  label="Order ID"
+                  active={sort?.key === "orderId"}
+                  dir={sort?.dir}
+                  onClick={() => onSort("orderId")}
+                />
+              </span>
+            </th>
+            <Th sortKey="ageDays" sort={sort} onSort={onSort}>
+              Age
+            </Th>
+            <Th filter={filters.website} sortKey="website" sort={sort} onSort={onSort}>
+              Website
+            </Th>
+            <Th filter={filters.dealType} sortKey="dealType" sort={sort} onSort={onSort}>
+              Deal type
+            </Th>
             <Th>Vendor</Th>
             <Th>Vendor contact</Th>
-            <Th align="right">Cost</Th>
-            <Th filter={filters.processingStatus}>Status</Th>
+            <Th align="right" sortKey="costPrice" sort={sort} onSort={onSort}>
+              Cost
+            </Th>
+            <Th filter={filters.processingStatus} sortKey="processingStatus" sort={sort} onSort={onSort}>
+              Status
+            </Th>
             <Th>Live URL</Th>
-            <Th>Live date</Th>
+            <Th sortKey="liveDate" sort={sort} onSort={onSort}>
+              Live date
+            </Th>
             <Th>Invoice from vendor</Th>
-            <Th filter={filters.paymentToVendor}>Payment to vendor</Th>
-            <Th filter={filters.writing}>Writing</Th>
+            <Th filter={filters.paymentToVendor} sortKey="paymentToVendor" sort={sort} onSort={onSort}>
+              Payment to vendor
+            </Th>
+            <Th filter={filters.writing} sortKey="writing" sort={sort} onSort={onSort}>
+              Writing
+            </Th>
             <Th>Notes</Th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {orders.map((o) => {
             const late = isLate(o);
+            const warnings = getOrderWarnings(o);
+            const rowTint = isAdvanceRequested(o) ? "bg-orange-50" : late ? "bg-red-50" : "bg-white";
+            const checked = selectedIds.has(o.orderId);
             return (
-              <tr
-                key={o.orderId}
-                className={clsx(isAdvanceRequested(o) && "bg-orange-50", late && "bg-red-50/40")}
-              >
-                <td className="whitespace-nowrap px-3 py-2 font-medium text-slate-800">{o.orderId}</td>
+              <tr key={o.orderId} className={rowTint === "bg-white" ? undefined : rowTint}>
+                <td
+                  className={clsx(
+                    "sticky left-0 z-10 whitespace-nowrap px-3 py-2 font-medium text-slate-800",
+                    rowTint
+                  )}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => onToggleSelect(o.orderId)}
+                      className="h-3.5 w-3.5 rounded border-slate-300"
+                      aria-label={`Select order ${o.orderId}`}
+                    />
+                    {o.orderId}
+                    {warnings.length > 0 && (
+                      <span
+                        title={warnings.join(" ")}
+                        className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-amber-100 text-[10px] font-bold leading-none text-amber-600"
+                      >
+                        !
+                      </span>
+                    )}
+                  </span>
+                </td>
                 <td className="px-3 py-2">
                   <AgeBadge days={o.ageDays} late={late} />
                 </td>
@@ -195,14 +282,41 @@ export default function ProcessorGrid({
   );
 }
 
+function SortButton({
+  label,
+  active,
+  dir,
+  onClick,
+}: {
+  label: string;
+  active: boolean;
+  dir?: "asc" | "desc";
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" onClick={onClick} className="inline-flex items-center gap-0.5 hover:text-slate-700">
+      {label}
+      <span className={clsx("text-[9px] leading-none", active ? "text-brand-600" : "text-slate-300")}>
+        {active ? (dir === "asc" ? "▲" : "▼") : "↕"}
+      </span>
+    </button>
+  );
+}
+
 function Th({
   children,
   align = "left",
   filter,
+  sortKey,
+  sort,
+  onSort,
 }: {
   children: string;
   align?: "left" | "right";
   filter?: ColumnFilterProps;
+  sortKey?: SortKey;
+  sort?: SortState | null;
+  onSort?: (key: SortKey) => void;
 }) {
   return (
     <th
@@ -212,7 +326,16 @@ function Th({
       )}
     >
       <span className="inline-flex items-center gap-1">
-        {children}
+        {sortKey && onSort ? (
+          <SortButton
+            label={children}
+            active={sort?.key === sortKey}
+            dir={sort?.dir}
+            onClick={() => onSort(sortKey)}
+          />
+        ) : (
+          children
+        )}
         {filter && <ColumnFilterButton {...filter} />}
       </span>
     </th>

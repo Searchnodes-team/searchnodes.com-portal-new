@@ -171,6 +171,30 @@ export function isAdvanceRequested(order: Order): boolean {
   );
 }
 
+/**
+ * Plain-language flags for "something about this order looks off" — not a
+ * hard error, just worth a processor's attention. Returns an empty array
+ * when nothing stands out.
+ */
+export function getOrderWarnings(order: Order): string[] {
+  const warnings: string[] = [];
+  const age = getAgeDays(order);
+
+  if (order.processingStatus === "Live" && !order.liveUrl) {
+    warnings.push("Marked Live but no live URL is filled in.");
+  }
+  if (order.processingStatus === "Live" && !order.liveDate) {
+    warnings.push("Marked Live but no live date is set.");
+  }
+  if (isAdvanceRequested(order) && age > 10) {
+    warnings.push("Advance payment has been pending for over 10 days.");
+  }
+  if (!isOrderFinished(order) && age > 14) {
+    warnings.push(`Still open after ${age} days.`);
+  }
+  return warnings;
+}
+
 /** Case-insensitive compare, per spec ("Incentive paid flags... compared case-insensitively"). */
 export function incentiveFlagEquals(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();

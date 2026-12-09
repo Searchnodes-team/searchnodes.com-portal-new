@@ -273,9 +273,33 @@ export default function OrderDetailDrawer({
   );
 }
 
+// Floats below the field instead of taking up layout space, so one row's error
+// or "Saving…" state never pushes its neighbors out of line in the grid view.
+// The wrapping element of every editor below must be `relative` for this to anchor correctly.
+function FieldNote({
+  tone,
+  children,
+}: {
+  tone: "pending" | "error" | "success";
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={clsx(
+        "pointer-events-none absolute left-0 top-full z-30 mt-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs shadow-sm ring-1",
+        tone === "error" && "bg-red-50 text-red-600 ring-red-100",
+        tone === "success" && "bg-emerald-50 text-emerald-600 ring-emerald-100",
+        tone === "pending" && "bg-white text-slate-400 ring-slate-200"
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
 function SaveStatus({ pending, error }: { pending: boolean; error: string | null }) {
-  if (error) return <div className="mt-1 text-xs text-red-600">{error}</div>;
-  if (pending) return <div className="mt-1 text-xs text-slate-400">Saving…</div>;
+  if (error) return <FieldNote tone="error">{error}</FieldNote>;
+  if (pending) return <FieldNote tone="pending">Saving…</FieldNote>;
   return null;
 }
 
@@ -303,7 +327,7 @@ export function StatusEditor({
   }
 
   return (
-    <div>
+    <div className="relative">
       <select
         value={value}
         disabled={pending}
@@ -317,7 +341,7 @@ export function StatusEditor({
           </option>
         ))}
       </select>
-      {error && <div className="mt-1 text-xs text-red-600">{error}</div>}
+      <SaveStatus pending={pending} error={error} />
     </div>
   );
 }
@@ -354,7 +378,7 @@ export function InvoiceEditor({
   }
 
   return (
-    <div>
+    <div className="relative">
       <input
         value={draft}
         disabled={pending}
@@ -366,8 +390,11 @@ export function InvoiceEditor({
         placeholder="Invoice #"
         className={clsx("w-full rounded-md border border-slate-300 px-2 py-1 text-sm", pending && "opacity-60")}
       />
-      {savedTick && <div className="mt-1 text-xs text-emerald-600">Saved</div>}
-      {error && <div className="mt-1 text-xs text-red-600">{error}</div>}
+      {error ? (
+        <FieldNote tone="error">{error}</FieldNote>
+      ) : savedTick ? (
+        <FieldNote tone="success">Saved</FieldNote>
+      ) : null}
     </div>
   );
 }
@@ -405,7 +432,7 @@ export function TextEditor({
   }
 
   return (
-    <div>
+    <div className="relative">
       <input
         value={draft}
         disabled={pending}
@@ -450,7 +477,7 @@ export function TextAreaEditor({
   }
 
   return (
-    <div className="mt-0.5">
+    <div className="relative mt-0.5">
       <textarea
         value={draft}
         disabled={pending}
@@ -497,7 +524,7 @@ export function NumberEditor({
   }
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="relative flex items-center gap-1">
       {prefix && <span className="text-sm text-slate-500">{prefix}</span>}
       <input
         type="number"
@@ -542,7 +569,7 @@ export function DateEditor({
   }
 
   return (
-    <div>
+    <div className="relative">
       <input
         type="date"
         value={draft}
@@ -581,7 +608,7 @@ export function SelectEditor({
   }
 
   return (
-    <div>
+    <div className="relative">
       <select
         value={value}
         disabled={pending}
@@ -595,7 +622,7 @@ export function SelectEditor({
           </option>
         ))}
       </select>
-      {error && <div className="mt-1 text-xs text-red-600">{error}</div>}
+      <SaveStatus pending={pending} error={error} />
     </div>
   );
 }

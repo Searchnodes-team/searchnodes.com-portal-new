@@ -1,10 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import clsx from "clsx";
 import type { Order } from "@/lib/types";
 import { getEffectivePayMonth, getPayMonthOptions, isLate, isOrderFinished } from "@/lib/business-rules";
-import ProcessorGrid, { type ColumnFilterProps } from "@/components/processor-grid";
+import { updateOrderStatusAction, updateProcessorFieldAction } from "@/lib/order-actions";
+import {
+  PAYMENT_TO_VENDOR_OPTIONS,
+  WRITING_OPTIONS,
+} from "@/components/order-detail-drawer";
+import ProcessorGrid, {
+  type ColumnFilterProps,
+  type SortKey,
+  type SortState,
+} from "@/components/processor-grid";
 
 interface ProcessorViewProps {
   orders: Order[]; // already stripped of sell price / profit
@@ -23,17 +33,64 @@ export const STATUS_OPTIONS = [
 
 type FilterCol = "website" | "dealType" | "processingStatus" | "paymentToVendor" | "writing";
 const FILTER_COLS: FilterCol[] = ["website", "dealType", "processingStatus", "paymentToVendor", "writing"];
+type BulkField = "processingStatus" | "paymentToVendor" | "writing";
 
 function valueOrBlank(v: string | null | undefined): string {
   return v && v.trim() ? v : "(Blanks)";
 }
 
+function compareBySort(a: Order, b: Order, sort: SortState): number {
+  const dir = sort.dir === "asc" ? 1 : -1;
+  switch (sort.key) {
+    case "ageDays":
+      return (a.ageDays - b.ageDays) * dir;
+    case "costPrice":
+      return (a.costPrice - b.costPrice) * dir;
+    case "liveDate":
+      return (a.liveDate ?? "").localeCompare(b.liveDate ?? "") * dir;
+    default:
+      return String(a[sort.key] ?? "").localeCompare(String(b[sort.key] ?? "")) * dir;
+  }
+}
+
+function parseSort(raw: string | null): SortState | null {
+  if (!raw) return null;
+  const [key, dir] = raw.split(":");
+  if (!key || (dir !== "asc" && dir !== "desc")) return null;
+  return { key: key as SortKey, dir };
+}
+
+function parseColumnFilters(raw: string | null): Partial<Record<FilterCol, Set<string>>> {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as Partial<Record<FilterCol, string[]>>;
+    const result: Partial<Record<FilterCol, Set<string>>> = {};
+    for (const col of FILTER_COLS) {
+      const vals = parsed[col];
+      if (vals) result[col] = new Set(vals);
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
 export default function ProcessorView({ orders, processors }: ProcessorViewProps) {
-  const [processor, setProcessor] = useState("All");
-  const [payMonth, setPayMonth] = useState<string>("All");
-  const [search, setSearch] = useState("");
-  const [columnFilters, setColumnFilters] = useState<Partial<Record<FilterCol, Set<string>>>>({});
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const [processor, setProcessor] = useState(() => searchParams.get("proc") ?? "All");
+  const [payMonth, setPayMonth] = useState<string>(() => searchParams.get("month") ?? "All");
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
+  const [sort, setSort] = useState<SortState | null>(() => parseSort(searchParams.get("sort")));
+  const [columnFilters, setColumnFilters] = useState<Partial<Record<FilterCol, Set<string>>>>(() =>
+    parseColumnFilters(searchParams.get("cf"))
+  );
   const [localEdits, setLocalEdits] = useState<Record<string, Partial<Order>>>({});
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkPending, setBulkPending] = useState(false);
+  const [bulkError, setBulkError] = useState<string | null>(null);
 
   const liveOrders = useMemo(
     () => orders.map((o) => (localEdits[o.orderId] ? { ...o, ...localEdits[o.orderId] } : o)),
@@ -94,6 +151,94 @@ export default function ProcessorView({ orders, processors }: ProcessorViewProps
       return true;
     });
   }, [processorOrders, effectivePayMonth, search, columnFilters]);
+
+  const sorted = useMemo(() => {
+    if (!sort) return filtered;
+    return [...filtered].sort((a, b) => compareBySort(a, b, sort));
+  }, [filtered, sort]);
+
+  // Keep URL in sync with the current view (filters, search, sort, month) so a
+  // refresh or a bookmark lands back on the same slice instead of starting over.
+  useEffect(() => {
+    const handle = setTimeout(() => {
+      const params = new URLSearchParams();
+      if (processor !== "All") params.set("proc", processor);
+      if (effectivePayMonth !== "All") params.set("month", effectivePayMonth);
+      if (search) params.set("q", search);
+      if (sort) params.set("sort", `${sort.key}:${sort.dir}`);
+      const cf: Partial<Record<FilterCol, string[]>> = {};
+      for (const col of FILTER_COLS) {
+        const set = columnFilters[col];
+        if (set) cf[col] = Array.from(set);
+      }
+      if (Object.keys(cf).length > 0) params.set("cf", JSON.stringify(cf));
+
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    }, 400);
+    return () => clearTimeout(handle);
+  }, [processor, effectivePayMonth, search, sort, columnFilters, pathname, router]);
+
+  function onSort(key: SortKey) {
+    setSort((prev) => {
+      if (prev?.key !== key) return { key, dir: "asc" };
+      return { key, dir: prev.dir === "asc" ? "desc" : "asc" };
+    });
+  }
+
+  // Selection only ever applies to rows currently on screen — if a filter
+  // hides a previously-selected row, it drops out of bulk actions too.
+  const visibleIds = useMemo(() => new Set(sorted.map((o) => o.orderId)), [sorted]);
+  const visibleSelected = useMemo(
+    () => new Set(Array.from(selected).filter((id) => visibleIds.has(id))),
+    [selected, visibleIds]
+  );
+  const allVisibleSelected = sorted.length > 0 && sorted.every((o) => visibleSelected.has(o.orderId));
+
+  function toggleSelect(orderId: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(orderId)) next.delete(orderId);
+      else next.add(orderId);
+      return next;
+    });
+  }
+
+  function toggleSelectAll() {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (allVisibleSelected) {
+        visibleIds.forEach((id) => next.delete(id));
+      } else {
+        visibleIds.forEach((id) => next.add(id));
+      }
+      return next;
+    });
+  }
+
+  async function bulkApply(field: BulkField, value: string) {
+    const ids = Array.from(visibleSelected);
+    if (ids.length === 0) return;
+    setBulkPending(true);
+    setBulkError(null);
+    let failures = 0;
+    await Promise.all(
+      ids.map(async (id) => {
+        const res =
+          field === "processingStatus"
+            ? await updateOrderStatusAction(id, value)
+            : await updateProcessorFieldAction(id, field, value);
+        if (res.ok) {
+          applyLocalEdit(id, { [field]: value, ...res.extra } as Partial<Order>);
+        } else {
+          failures += 1;
+        }
+      })
+    );
+    setBulkPending(false);
+    setBulkError(failures > 0 ? `${failures} of ${ids.length} couldn't be updated.` : null);
+    setSelected(new Set());
+  }
 
   const totals = useMemo(() => {
     return filtered.reduce(
@@ -172,15 +317,49 @@ export default function ProcessorView({ orders, processors }: ProcessorViewProps
           ))}
         </select>
         <span className="hidden text-xs text-slate-400 sm:inline">
-          Use the ▾ on a column heading to filter it, like in Sheets.
+          Click a column heading to sort it, or use the ▾ to filter it — like in Sheets.
         </span>
         <span className="ml-auto whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-500">
-          {filtered.length} orders
+          {sorted.length} orders
         </span>
       </div>
 
+      {/* Bulk action bar — only shown once something is selected */}
+      {visibleSelected.size > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-brand-ink/20 bg-brand-ink/5 px-3 py-2 text-sm">
+          <span className="font-medium text-slate-700">{visibleSelected.size} selected</span>
+          <BulkSelect
+            label="Set status"
+            options={STATUS_OPTIONS}
+            disabled={bulkPending}
+            onPick={(v) => bulkApply("processingStatus", v)}
+          />
+          <BulkSelect
+            label="Set payment to vendor"
+            options={PAYMENT_TO_VENDOR_OPTIONS}
+            disabled={bulkPending}
+            onPick={(v) => bulkApply("paymentToVendor", v)}
+          />
+          <BulkSelect
+            label="Set writing"
+            options={WRITING_OPTIONS}
+            disabled={bulkPending}
+            onPick={(v) => bulkApply("writing", v)}
+          />
+          {bulkPending && <span className="text-xs text-slate-400">Applying…</span>}
+          {bulkError && <span className="text-xs text-red-600">{bulkError}</span>}
+          <button
+            type="button"
+            onClick={() => setSelected(new Set())}
+            className="ml-auto text-xs text-slate-400 hover:text-slate-600"
+          >
+            Clear selection
+          </button>
+        </div>
+      )}
+
       <ProcessorGrid
-        orders={filtered}
+        orders={sorted}
         statusOptions={STATUS_OPTIONS}
         onSaved={(orderId, patch) => applyLocalEdit(orderId, patch)}
         filters={{
@@ -190,8 +369,47 @@ export default function ProcessorView({ orders, processors }: ProcessorViewProps
           paymentToVendor: filterProps("paymentToVendor"),
           writing: filterProps("writing"),
         }}
+        sort={sort}
+        onSort={onSort}
+        selectedIds={visibleSelected}
+        onToggleSelect={toggleSelect}
+        allVisibleSelected={allVisibleSelected}
+        onToggleSelectAll={toggleSelectAll}
       />
     </div>
+  );
+}
+
+function BulkSelect({
+  label,
+  options,
+  onPick,
+  disabled,
+}: {
+  label: string;
+  options: string[];
+  onPick: (value: string) => void;
+  disabled: boolean;
+}) {
+  return (
+    <select
+      value=""
+      disabled={disabled}
+      onChange={(e) => {
+        if (e.target.value) onPick(e.target.value);
+        e.target.value = "";
+      }}
+      className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm disabled:opacity-50"
+    >
+      <option value="" disabled>
+        {label}…
+      </option>
+      {options.map((o) => (
+        <option key={o} value={o}>
+          {o}
+        </option>
+      ))}
+    </select>
   );
 }
 
