@@ -23,6 +23,12 @@ export function stripOrderForRole(order: Order, role: Role, options: StripOption
       // Client-side financial details are sales/admin concerns, not processor/outreacher.
       invoiceToClient: "",
       paymentFromClient: order.paymentFromClient, // status alone is fine (needed for Finished calc context)
+      // The processor/outreacher deal with the vendor/site side only — the
+      // client's identity isn't needed for that and stays with sales/admin.
+      client: "",
+      // Incentive figures and payout status are an Admin-dashboard concern.
+      incentivePkr: 0,
+      processorIncentivePaidFlag: "",
     };
   }
   if (role === "sales" && !options.canViewCostPrice) {

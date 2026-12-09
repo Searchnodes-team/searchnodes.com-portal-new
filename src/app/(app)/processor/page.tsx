@@ -16,9 +16,7 @@ export default async function ProcessorPage() {
   return (
     <div>
       <h1 className="mb-1 text-xl font-semibold text-slate-900">Processor View</h1>
-      <p className="mb-6 text-sm text-slate-500">
-        Cost price only. Incentive shown in PKR per SearchNodes policy.
-      </p>
+      <p className="mb-6 text-sm text-slate-500">Cost price only — client and incentive details are on Admin.</p>
       <ProcessorView orders={orders} processors={role === "admin" ? processors : []} />
     </div>
   );

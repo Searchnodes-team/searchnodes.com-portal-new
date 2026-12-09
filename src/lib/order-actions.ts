@@ -26,6 +26,8 @@ async function requireSessionUser() {
 export interface ActionResult {
   ok: boolean;
   error?: string;
+  /** Any extra fields the server changed as a side effect (e.g. auto-filled live date), so the UI can reflect them without a full reload. */
+  extra?: Partial<Record<EditableOrderField, string | number | null>>;
 }
 
 export type EditableOrderField = keyof OrderOverrideFields;
@@ -60,7 +62,8 @@ function canEditField(role: Role, field: EditableOrderField): boolean {
 async function updateOrderFieldAction(
   orderId: string,
   field: EditableOrderField,
-  value: string | number | null
+  value: string | number | null,
+  extraPatch?: OrderOverrideFields
 ): Promise<ActionResult> {
   try {
     const user = await requireSessionUser();
@@ -76,22 +79,36 @@ async function updateOrderFieldAction(
         return { ok: false, error: "You can only edit invoices on your own orders." };
       }
     }
-    const patch = { [field]: value } as OrderOverrideFields;
+    const patch = { [field]: value, ...extraPatch } as OrderOverrideFields;
     await upsertOrderOverride({
       orderId,
       ...patch,
       updatedBy: user.name ?? "unknown",
     });
     revalidateOrderPages();
-    return { ok: true };
+    return { ok: true, extra: extraPatch ?? undefined };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Could not save." };
   }
 }
 
-/** Admin, or (while in the Processor view) a processor, can change an order's status. */
+/**
+ * Admin, or (while in the Processor view) a processor, can change an
+ * order's status. Moving a status to "Live" automatically fills in today's
+ * date as the live date (if one isn't already set) — same sequence the
+ * team follows by hand today — so Sales sees it land without the
+ * processor having to fill in a separate field.
+ */
 export async function updateOrderStatusAction(orderId: string, status: string): Promise<ActionResult> {
-  return updateOrderFieldAction(orderId, "processingStatus", status);
+  let extraPatch: OrderOverrideFields | undefined;
+  if (status === "Live") {
+    const orders = await getOrders();
+    const order = orders.find((o) => o.orderId === orderId);
+    if (order && !order.liveDate) {
+      extraPatch = { liveDate: new Date().toISOString().slice(0, 10) };
+    }
+  }
+  return updateOrderFieldAction(orderId, "processingStatus", status, extraPatch);
 }
 
 /**

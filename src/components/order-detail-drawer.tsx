@@ -80,7 +80,7 @@ export default function OrderDetailDrawer({
                 orderId={order.orderId}
                 value={order.processingStatus}
                 options={statusOptions}
-                onSaved={(status) => onSaved?.({ processingStatus: status })}
+                onSaved={(status, extra) => onSaved?.({ processingStatus: status, ...extra })}
               />
             ) : (
               <Badge>{order.processingStatus}</Badge>
@@ -288,7 +288,7 @@ export function StatusEditor({
   orderId: string;
   value: string;
   options: string[];
-  onSaved: (status: string) => void;
+  onSaved: (status: string, extra?: Partial<Order>) => void;
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -297,7 +297,7 @@ export function StatusEditor({
     setError(null);
     startTransition(async () => {
       const res = await updateOrderStatusAction(orderId, next);
-      if (res.ok) onSaved(next);
+      if (res.ok) onSaved(next, res.extra as Partial<Order> | undefined);
       else setError(res.error ?? "Could not save.");
     });
   }
