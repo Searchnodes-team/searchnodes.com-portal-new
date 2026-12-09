@@ -248,4 +248,25 @@ export async function ensureSchema(): Promise<void> {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS vendor_submissions (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      domain TEXT NOT NULL,
+      niche TEXT NOT NULL DEFAULT '',
+      country TEXT NOT NULL DEFAULT '',
+      da INTEGER NOT NULL DEFAULT 0,
+      dr INTEGER NOT NULL DEFAULT 0,
+      traffic INTEGER NOT NULL DEFAULT 0,
+      asking_price NUMERIC NOT NULL DEFAULT 0,
+      turnaround_days INTEGER NOT NULL DEFAULT 5,
+      contact_name TEXT NOT NULL DEFAULT '',
+      contact_email TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'Pending',
+      reviewed_by TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
 }

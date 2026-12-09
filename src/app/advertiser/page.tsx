@@ -56,7 +56,11 @@ export default function AdvertiserLandingPage() {
       </Card>
 
       <p className="mt-10 text-center text-xs text-white/30">
-        © {new Date().getFullYear()} SearchNodes. White hat link building agency.
+        © {new Date().getFullYear()} SearchNodes. White hat link building agency. Own a site?{" "}
+        <a href="/advertiser/sell-your-site" className="text-white/50 underline hover:text-white">
+          List it with us
+        </a>
+        .
       </p>
     </div>
   );

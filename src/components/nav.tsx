@@ -11,6 +11,7 @@ const LINKS_BY_ROLE: Record<Role, { href: string; label: string }[]> = {
     { href: "/processor", label: "Processor View" },
     { href: "/lost-links", label: "Lost Links" },
     { href: "/admin/requests", label: "Client Requests" },
+    { href: "/admin/vendor-submissions", label: "Vendor Submissions" },
     { href: "/admin/users", label: "Manage Team" },
   ],
   sales: [
