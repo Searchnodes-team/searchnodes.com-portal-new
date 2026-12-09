@@ -170,4 +170,82 @@ export async function ensureSchema(): Promise<void> {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `;
+
+  // Public client-facing catalog (advertiser.searchnodes.com): the website
+  // inventory shown to clients. No real inventory source is connected yet
+  // (the plan is to read it from Ahmad's Google Sheet, same read-only
+  // pattern as Orders) — this table holds a seeded/mock catalog for now so
+  // the feature is fully usable, and swapping in the real Sheet later only
+  // touches catalog.ts, not any of the client-facing pages or the request
+  // flow built on top of it.
+  await sql`
+    CREATE TABLE IF NOT EXISTS catalog_sites (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      domain TEXT NOT NULL,
+      niche TEXT NOT NULL DEFAULT '',
+      country TEXT NOT NULL DEFAULT '',
+      da INTEGER NOT NULL DEFAULT 0,
+      dr INTEGER NOT NULL DEFAULT 0,
+      traffic INTEGER NOT NULL DEFAULT 0,
+      price NUMERIC NOT NULL DEFAULT 0,
+      turnaround_days INTEGER NOT NULL DEFAULT 5,
+      available BOOLEAN NOT NULL DEFAULT true,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
+
+  // One client's order request from the public catalog. token is the
+  // unguessable id the client's own tracking/chat link is built from (no
+  // login — the link itself is the credential, same idea as a payment
+  // receipt link). assigned_to is a team member's name (sales person) an
+  // admin has routed this lead to; null until assigned.
+  await sql`
+    CREATE TABLE IF NOT EXISTS client_requests (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      token TEXT UNIQUE NOT NULL,
+      full_name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      company TEXT NOT NULL DEFAULT '',
+      country TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'New',
+      assigned_to TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
+
+  // The site(s) a client selected for one request. Site details are
+  // snapshotted at request time (domain/niche/da/dr/price as shown when they
+  // picked it) rather than joined live from catalog_sites, so a request
+  // still reads correctly even if the catalog changes or that row is later
+  // removed.
+  await sql`
+    CREATE TABLE IF NOT EXISTS client_request_items (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      request_id UUID NOT NULL REFERENCES client_requests(id) ON DELETE CASCADE,
+      domain TEXT NOT NULL,
+      niche TEXT NOT NULL DEFAULT '',
+      da INTEGER NOT NULL DEFAULT 0,
+      dr INTEGER NOT NULL DEFAULT 0,
+      price NUMERIC NOT NULL DEFAULT 0,
+      target_url TEXT NOT NULL DEFAULT '',
+      anchor_text TEXT NOT NULL DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
+
+  // A simple two-way message thread per request — the client (via their
+  // tracking link, no account) and whichever sales person/admin it's
+  // assigned to.
+  await sql`
+    CREATE TABLE IF NOT EXISTS client_messages (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      request_id UUID NOT NULL REFERENCES client_requests(id) ON DELETE CASCADE,
+      sender_role TEXT NOT NULL,
+      sender_name TEXT NOT NULL DEFAULT '',
+      body TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
 }
