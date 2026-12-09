@@ -6,6 +6,7 @@ import clsx from "clsx";
 import type { Order, Role } from "@/lib/types";
 import {
   formatDisplayDate,
+  getOrderWarnings,
   isAdvanceRequested,
   isLate,
   isOrderFinished,
@@ -31,8 +32,42 @@ const BLANK = "(Blanks)";
 type FilterCol = "website" | "salesPerson" | "processor" | "processingStatus";
 const FILTER_COLS: FilterCol[] = ["website", "salesPerson", "processor", "processingStatus"];
 
+/** Columns a click on the header will sort by, spreadsheet-style. */
+type SortKey =
+  | "orderId"
+  | "ageDays"
+  | "client"
+  | "website"
+  | "salesPerson"
+  | "processor"
+  | "processingStatus"
+  | "sellPrice"
+  | "costPrice"
+  | "liveDate";
+
+interface SortState {
+  key: SortKey;
+  dir: "asc" | "desc";
+}
+
 function valueOrBlank(v: string | null | undefined): string {
   return v && v.trim() ? v : BLANK;
+}
+
+function compareBySort(a: Order, b: Order, sort: SortState): number {
+  const dir = sort.dir === "asc" ? 1 : -1;
+  switch (sort.key) {
+    case "ageDays":
+      return (a.ageDays - b.ageDays) * dir;
+    case "sellPrice":
+      return (a.sellPrice - b.sellPrice) * dir;
+    case "costPrice":
+      return (a.costPrice - b.costPrice) * dir;
+    case "liveDate":
+      return (a.liveDate ?? "").localeCompare(b.liveDate ?? "") * dir;
+    default:
+      return String(a[sort.key] ?? "").localeCompare(String(b[sort.key] ?? "")) * dir;
+  }
 }
 
 interface OrderTableProps {
@@ -80,6 +115,7 @@ export default function OrderTable({
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [columnFilters, setColumnFilters] = useState<Partial<Record<FilterCol, Set<string>>>>({});
+  const [sort, setSort] = useState<SortState | null>(null);
   const [showFinished, setShowFinished] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Optimistic local edits, keyed by order ID, layered on top of `orders` so
@@ -107,6 +143,14 @@ export default function OrderTable({
     setDeletedIds((prev) => new Set(prev).add(orderId));
     setSelectedId(null);
     router.refresh();
+  }
+
+  function toggleSort(key: SortKey) {
+    setSort((prev) => {
+      if (!prev || prev.key !== key) return { key, dir: "asc" };
+      if (prev.dir === "asc") return { key, dir: "desc" };
+      return null;
+    });
   }
 
   const statusOptions = useMemo(() => {
@@ -151,6 +195,11 @@ export default function OrderTable({
     });
   }, [displayed, columnFilters, search, showFinished]);
 
+  const sorted = useMemo(() => {
+    if (!sort) return filtered;
+    return [...filtered].sort((a, b) => compareBySort(a, b, sort));
+  }, [filtered, sort]);
+
   const selected = selectedId ? displayed.find((o) => o.orderId === selectedId) ?? null : null;
 
   return (
@@ -170,30 +219,36 @@ export default function OrderTable({
           />
           Show finished
         </label>
-        <span className="ml-auto text-sm text-slate-400">{filtered.length} orders</span>
+        <span className="ml-auto text-sm text-slate-400">{sorted.length} orders</span>
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-slate-200">
         <table className="min-w-full divide-y divide-slate-200 text-sm">
           <thead className="bg-slate-50">
             <tr>
-              <th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Order ID</th>
-              <th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Age</th>
-              <th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Client</th>
-              <Th label="Website" filter={filterProps("website")} />
-              <Th label="Sales" filter={filterProps("salesPerson")} />
-              <Th label="Processor" filter={filterProps("processor")} />
-              <Th label="Status" filter={filterProps("processingStatus")} />
+              <Th label="Order ID" sortKey="orderId" sort={sort} onSort={toggleSort} />
+              <Th label="Age" sortKey="ageDays" sort={sort} onSort={toggleSort} />
+              <Th label="Client" sortKey="client" sort={sort} onSort={toggleSort} />
+              <Th label="Website" sortKey="website" sort={sort} onSort={toggleSort} filter={filterProps("website")} />
+              <Th label="Sales" sortKey="salesPerson" sort={sort} onSort={toggleSort} filter={filterProps("salesPerson")} />
+              <Th label="Processor" sortKey="processor" sort={sort} onSort={toggleSort} filter={filterProps("processor")} />
+              <Th
+                label="Status"
+                sortKey="processingStatus"
+                sort={sort}
+                onSort={toggleSort}
+                filter={filterProps("processingStatus")}
+              />
               {showFinancials && (
-                <th className="whitespace-nowrap px-3 py-2 text-right font-medium text-slate-500">Sell</th>
+                <Th label="Sell" sortKey="sellPrice" sort={sort} onSort={toggleSort} align="right" />
               )}
               {showCostPrice && (
-                <th className="whitespace-nowrap px-3 py-2 text-right font-medium text-slate-500">Cost</th>
+                <Th label="Cost" sortKey="costPrice" sort={sort} onSort={toggleSort} align="right" />
               )}
               {showInvoice && (
                 <th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Invoice</th>
               )}
-              <th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Live date</th>
+              <Th label="Live date" sortKey="liveDate" sort={sort} onSort={toggleSort} />
               {showLiveLinkColumns && (
                 <>
                   <th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">Target URL</th>
@@ -205,66 +260,89 @@ export default function OrderTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 bg-white">
-            {filtered.map((o) => (
-              <tr
-                key={o.orderId}
-                onClick={() => setSelectedId(o.orderId)}
-                className={clsx(
-                  "cursor-pointer hover:bg-slate-50",
-                  isAdvanceRequested(o) && "bg-orange-50"
-                )}
-              >
-                <td className="whitespace-nowrap px-3 py-2 font-medium text-slate-800">{o.orderId}</td>
-                <td className="whitespace-nowrap px-3 py-2">
-                  <AgeBadge days={o.ageDays} late={isLate(o)} />
-                </td>
-                <td className="px-3 py-2 text-slate-700">{o.client}</td>
-                <td className="px-3 py-2 text-slate-700">{o.website}</td>
-                <td className="whitespace-nowrap px-3 py-2 text-slate-700">{o.salesPerson}</td>
-                <td className="whitespace-nowrap px-3 py-2 text-slate-700">{o.processor}</td>
-                <td className="whitespace-nowrap px-3 py-2">
-                  {canEditStatus ? (
-                    <StatusSelect
-                      orderId={o.orderId}
-                      value={o.processingStatus}
-                      options={statusOptions}
-                      onSaved={(status) => applyLocalEdit(o.orderId, { processingStatus: status })}
-                    />
-                  ) : (
-                    <Badge>{o.processingStatus}</Badge>
+            {sorted.map((o) => {
+              const late = isLate(o);
+              const advance = isAdvanceRequested(o);
+              const warnings = getOrderWarnings(o);
+              const rowTint = advance ? "bg-orange-50" : late ? "bg-red-50" : undefined;
+              return (
+                <tr
+                  key={o.orderId}
+                  onClick={() => setSelectedId(o.orderId)}
+                  className={clsx(
+                    "cursor-pointer border-l-4",
+                    late
+                      ? "border-l-red-400"
+                      : advance
+                        ? "border-l-amber-400"
+                        : "border-l-transparent",
+                    rowTint ? rowTint : "hover:bg-slate-50"
                   )}
-                </td>
-                {showFinancials && (
-                  <td className="whitespace-nowrap px-3 py-2 text-right text-slate-700">${o.sellPrice}</td>
-                )}
-                {showCostPrice && (
-                  <td className="whitespace-nowrap px-3 py-2 text-right text-slate-700">${o.costPrice}</td>
-                )}
-                {showInvoice && (
-                  <td className="px-3 py-2 text-slate-500">
-                    <InvoiceValue value={o.invoiceToClient} />
+                >
+                  <td className="whitespace-nowrap px-3 py-2 font-medium text-slate-800">
+                    <span className="inline-flex items-center gap-1.5">
+                      {o.orderId}
+                      {warnings.length > 0 && (
+                        <span
+                          title={warnings.join(" ")}
+                          className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-amber-100 text-[10px] font-bold leading-none text-amber-600"
+                        >
+                          !
+                        </span>
+                      )}
+                    </span>
                   </td>
-                )}
-                <td className="whitespace-nowrap px-3 py-2 text-slate-500">{formatDisplayDate(o.liveDate)}</td>
-                {showLiveLinkColumns && (
-                  <>
-                    <td className="px-3 py-2">
-                      <TruncatedLink url={o.targetUrl} />
+                  <td className="whitespace-nowrap px-3 py-2">
+                    <AgeBadge days={o.ageDays} late={late} />
+                  </td>
+                  <td className="px-3 py-2 text-slate-700">{o.client}</td>
+                  <td className="px-3 py-2 text-slate-700">{o.website}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-slate-700">{o.salesPerson}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-slate-700">{o.processor}</td>
+                  <td className="whitespace-nowrap px-3 py-2">
+                    {canEditStatus ? (
+                      <StatusSelect
+                        orderId={o.orderId}
+                        value={o.processingStatus}
+                        options={statusOptions}
+                        onSaved={(status) => applyLocalEdit(o.orderId, { processingStatus: status })}
+                      />
+                    ) : (
+                      <Badge>{o.processingStatus}</Badge>
+                    )}
+                  </td>
+                  {showFinancials && (
+                    <td className="whitespace-nowrap px-3 py-2 text-right text-slate-700">${o.sellPrice}</td>
+                  )}
+                  {showCostPrice && (
+                    <td className="whitespace-nowrap px-3 py-2 text-right text-slate-700">${o.costPrice}</td>
+                  )}
+                  {showInvoice && (
+                    <td className="px-3 py-2 text-slate-500">
+                      <InvoiceValue value={o.invoiceToClient} />
                     </td>
-                    <td className="max-w-[12rem] truncate px-3 py-2 text-slate-700">
-                      {o.anchorText || <Muted />}
-                    </td>
-                    <td className="px-3 py-2">
-                      <TruncatedLink url={o.liveUrl} />
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2">
-                      <Badge>{o.linkStatus || "Not checked"}</Badge>
-                    </td>
-                  </>
-                )}
-              </tr>
-            ))}
-            {filtered.length === 0 && (
+                  )}
+                  <td className="whitespace-nowrap px-3 py-2 text-slate-500">{formatDisplayDate(o.liveDate)}</td>
+                  {showLiveLinkColumns && (
+                    <>
+                      <td className="px-3 py-2">
+                        <TruncatedLink url={o.targetUrl} />
+                      </td>
+                      <td className="max-w-[12rem] truncate px-3 py-2 text-slate-700">
+                        {o.anchorText || <Muted />}
+                      </td>
+                      <td className="px-3 py-2">
+                        <TruncatedLink url={o.liveUrl} />
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2">
+                        <Badge>{o.linkStatus || "Not checked"}</Badge>
+                      </td>
+                    </>
+                  )}
+                </tr>
+              );
+            })}
+            {sorted.length === 0 && (
               <tr>
                 <td
                   colSpan={
@@ -355,14 +433,65 @@ export interface ColumnFilterProps {
   onChange: (next: Set<string> | undefined) => void;
 }
 
-function Th({ label, filter }: { label: string; filter: ColumnFilterProps }) {
+function Th({
+  label,
+  filter,
+  sortKey,
+  sort,
+  onSort,
+  align = "left",
+}: {
+  label: string;
+  filter?: ColumnFilterProps;
+  sortKey?: SortKey;
+  sort?: SortState | null;
+  onSort?: (key: SortKey) => void;
+  align?: "left" | "right";
+}) {
   return (
-    <th className="whitespace-nowrap px-3 py-2 text-left font-medium text-slate-500">
-      <span className="inline-flex items-center gap-1">
-        {label}
-        <ColumnFilterButton {...filter} />
+    <th
+      className={clsx(
+        "whitespace-nowrap px-3 py-2 font-medium text-slate-500",
+        align === "right" ? "text-right" : "text-left"
+      )}
+    >
+      <span className={clsx("inline-flex items-center gap-1", align === "right" && "flex-row-reverse")}>
+        {sortKey && onSort ? (
+          <SortButton label={label} active={sort?.key === sortKey} dir={sort?.dir} onClick={() => onSort(sortKey)} />
+        ) : (
+          label
+        )}
+        {filter && <ColumnFilterButton {...filter} />}
       </span>
     </th>
+  );
+}
+
+function SortButton({
+  label,
+  active,
+  dir,
+  onClick,
+}: {
+  label: string;
+  active?: boolean;
+  dir?: "asc" | "desc";
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      className="inline-flex items-center gap-0.5 hover:text-slate-700"
+    >
+      {label}
+      <span className={clsx("text-[9px] leading-none", active ? "text-brand-600" : "text-slate-300")}>
+        {active ? (dir === "asc" ? "▲" : "▼") : "↕"}
+      </span>
+    </button>
   );
 }
 

@@ -19,6 +19,10 @@ import ProcessorGrid, {
 interface ProcessorViewProps {
   orders: Order[]; // already stripped of sell price / profit
   processors: string[];
+  /** The logged-in processor's own name (e.g. "Ali") — when set, the view
+   *  defaults to just their own orders instead of everyone's. Unset for
+   *  admin, who sees everything by default. */
+  defaultProcessor?: string;
 }
 
 export const STATUS_OPTIONS = [
@@ -88,12 +92,17 @@ function parseColumnFilters(raw: string | null): Partial<Record<FilterCol, Set<s
   }
 }
 
-export default function ProcessorView({ orders, processors }: ProcessorViewProps) {
+export default function ProcessorView({ orders, processors, defaultProcessor }: ProcessorViewProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [processor, setProcessor] = useState(() => searchParams.get("proc") ?? "All");
+  // A logged-in processor lands on just their own orders by default (a URL
+  // already pointing somewhere else, e.g. a bookmarked "All" view, wins);
+  // admin has no default processor, so they see everyone's from the start.
+  const [processor, setProcessor] = useState(
+    () => searchParams.get("proc") ?? defaultProcessor ?? "All"
+  );
   const [payMonth, setPayMonth] = useState<string>(() => searchParams.get("month") ?? "All");
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [sort, setSort] = useState<SortState | null>(() => parseSort(searchParams.get("sort")));
@@ -308,7 +317,7 @@ export default function ProcessorView({ orders, processors }: ProcessorViewProps
             <option value="All">All processors</option>
             {processors.map((p) => (
               <option key={p} value={p}>
-                {p}
+                {p === defaultProcessor ? `${p} (you)` : p}
               </option>
             ))}
           </select>

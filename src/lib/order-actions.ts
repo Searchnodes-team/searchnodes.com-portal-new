@@ -5,7 +5,8 @@ import { getOrders } from "@/lib/sheets";
 import { upsertOrderOverride, deleteOrderOverride, type OrderOverrideFields } from "@/lib/order-overrides";
 import { createPortalOrder, deletePortalOrder, nextOrderId } from "@/lib/portal-orders";
 import { revalidatePath } from "next/cache";
-import type { Role } from "@/lib/types";
+import type { Order, Role } from "@/lib/types";
+import { MAX_BULK_ROWS } from "@/lib/bulk-orders";
 
 /** Every page that renders an order table/drawer, so edits show up right away. */
 function revalidateOrderPages() {
@@ -270,6 +271,101 @@ export async function createOrderAction(
     return { ok: true, orderId };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Could not create the order." };
+  }
+}
+
+export interface BulkCreateRowInput {
+  client: string;
+  website: string;
+  linkType: string;
+  targetUrl: string;
+  anchorText: string;
+  clientArticleDetails: string;
+  salesNotes: string;
+  sellPrice: number;
+  /** Only used when an admin is uploading on behalf of a sales person. */
+  salesPerson?: string;
+}
+
+export interface BulkRowResult {
+  rowNumber: number;
+  ok: boolean;
+  orderId?: string;
+  error?: string;
+}
+
+/**
+ * Creates many orders at once from an uploaded sheet. Mirrors
+ * createOrderAction's validation per row rather than trusting anything the
+ * browser already checked, and generates order IDs sequentially within the
+ * same batch (each new ID is fed back in before the next one is minted, so
+ * two rows in one upload never collide).
+ */
+export async function bulkCreateOrdersAction(
+  rows: BulkCreateRowInput[]
+): Promise<{ ok: boolean; error?: string; results?: BulkRowResult[] }> {
+  try {
+    const user = await requireSessionUser();
+    const role = user.activeRole;
+    if (role !== "sales" && role !== "admin") {
+      return { ok: false, error: "You don't have permission to create orders." };
+    }
+    if (!rows.length) {
+      return { ok: false, error: "No rows to upload." };
+    }
+    if (rows.length > MAX_BULK_ROWS) {
+      return { ok: false, error: `Upload at most ${MAX_BULK_ROWS} orders at a time.` };
+    }
+
+    let existingOrders = await getOrders();
+    const results: BulkRowResult[] = [];
+
+    for (let i = 0; i < rows.length; i++) {
+      const input = rows[i];
+      const rowNumber = i + 1;
+      const salesPerson = role === "admin" ? input.salesPerson?.trim() : user.salesPersonName;
+      if (!salesPerson) {
+        results.push({ rowNumber, ok: false, error: "No sales person set for this row." });
+        continue;
+      }
+      if (!input.client.trim() || !input.website.trim()) {
+        results.push({ rowNumber, ok: false, error: "Client and website are required." });
+        continue;
+      }
+      if (!Number.isFinite(input.sellPrice) || input.sellPrice <= 0) {
+        results.push({ rowNumber, ok: false, error: "Invalid sell price." });
+        continue;
+      }
+
+      const orderId = nextOrderId(existingOrders);
+      await createPortalOrder({
+        orderId,
+        salesPerson,
+        client: input.client.trim(),
+        website: input.website.trim(),
+        linkType: input.linkType || "Guest post",
+        targetUrl: input.targetUrl?.trim() ?? "",
+        anchorText: input.anchorText?.trim() ?? "",
+        clientArticleDetails: input.clientArticleDetails?.trim() ?? "",
+        salesNotes: input.salesNotes?.trim() ?? "",
+        sellPrice: input.sellPrice,
+        createdBy: user.name ?? "unknown",
+      });
+      // Feed the freshly-minted ID back in so the next row's nextOrderId
+      // call doesn't hand out the same number again.
+      existingOrders = [...existingOrders, { orderId } as Order];
+      results.push({ rowNumber, ok: true, orderId });
+    }
+
+    revalidateOrderPages();
+    const okCount = results.filter((r) => r.ok).length;
+    return {
+      ok: okCount > 0,
+      results,
+      error: okCount === 0 ? "No rows could be created — see the errors below." : undefined,
+    };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not process the upload." };
   }
 }
 

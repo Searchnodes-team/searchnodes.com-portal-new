@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import type { Order } from "@/lib/types";
 import {
   getCurrentPayMonth,
@@ -12,6 +13,11 @@ import {
 import { StatsStrip, StatItem } from "@/components/stats-strip";
 import AddOrderPanel from "@/components/add-order-panel";
 import OrderTable from "@/components/order-table";
+
+// The bulk-upload panel pulls in the (sizable) xlsx parsing library, so it's
+// only fetched when someone actually opens it rather than bloating every
+// Sales page load.
+const BulkUploadPanel = dynamic(() => import("@/components/bulk-upload-panel"), { ssr: false });
 
 interface SalesViewProps {
   orders: Order[];
@@ -31,13 +37,17 @@ export default function SalesView({
   const router = useRouter();
   const currentMonthLabel = useMemo(() => getCurrentPayMonth().label, []);
 
-  const [salesPerson, setSalesPerson] = useState(lockedSalesPerson ?? salesPeople[0] ?? "All");
+  // A sales account is already locked server-side to their own orders; admin
+  // (no lockedSalesPerson) sees everyone's by default rather than an
+  // arbitrary single person.
+  const [salesPerson, setSalesPerson] = useState(lockedSalesPerson ?? "All");
   const [incentiveFilter, setIncentiveFilter] = useState<"All" | "Not paid" | "Paid">("All");
   // Defaults to the running pay-month cycle rather than "All", per the sales
   // team's own request — the numbers up top should read as "this month"
   // unless someone deliberately looks back.
   const [payMonth, setPayMonth] = useState<string>(currentMonthLabel);
   const [showAddOrder, setShowAddOrder] = useState(false);
+  const [showBulkUpload, setShowBulkUpload] = useState(false);
   const [justCreated, setJustCreated] = useState<string | null>(null);
 
   const personOrders = useMemo(
@@ -90,6 +100,14 @@ export default function SalesView({
     setTimeout(() => setJustCreated(null), 6000);
   }
 
+  function handleBulkUploadDone(createdCount: number) {
+    router.refresh();
+    if (createdCount > 0) {
+      setJustCreated(`${createdCount} order${createdCount === 1 ? "" : "s"}`);
+      setTimeout(() => setJustCreated(null), 6000);
+    }
+  }
+
   return (
     <div>
       <StatsStrip>
@@ -102,7 +120,7 @@ export default function SalesView({
       {justCreated && (
         <div className="mb-4 flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">
           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
-          Order <span className="font-semibold">{justCreated}</span> created.
+          Created <span className="font-semibold">{justCreated}</span>.
         </div>
       )}
 
@@ -144,8 +162,15 @@ export default function SalesView({
         </select>
         <button
           type="button"
+          onClick={() => setShowBulkUpload(true)}
+          className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-sm font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-800"
+        >
+          ⬆ Bulk upload
+        </button>
+        <button
+          type="button"
           onClick={() => setShowAddOrder(true)}
-          className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-brand-700"
+          className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-brand-700"
         >
           <span className="text-base leading-none">+</span>
           Add order
@@ -170,6 +195,14 @@ export default function SalesView({
           salesPeople={lockedSalesPerson ? undefined : salesPeople}
           onClose={() => setShowAddOrder(false)}
           onCreated={handleOrderCreated}
+        />
+      )}
+
+      {showBulkUpload && (
+        <BulkUploadPanel
+          salesPeople={lockedSalesPerson ? undefined : salesPeople}
+          onClose={() => setShowBulkUpload(false)}
+          onDone={handleBulkUploadDone}
         />
       )}
     </div>
