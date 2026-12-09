@@ -12,9 +12,9 @@ import {
   type EditableOrderField,
 } from "@/lib/order-actions";
 
-const DEAL_TYPE_OPTIONS = ["Direct deal", "Via vendor", "Linkvista"];
-const PAYMENT_TO_VENDOR_OPTIONS = ["Pending", "Advance requested", "Done"];
-const WRITING_OPTIONS = ["Not started", "In progress", "Done"];
+export const DEAL_TYPE_OPTIONS = ["Direct deal", "Via vendor", "Linkvista"];
+export const PAYMENT_TO_VENDOR_OPTIONS = ["Pending", "Advance requested", "Done"];
+export const WRITING_OPTIONS = ["Not started", "In progress", "Done"];
 
 function Field({ label, value }: { label: string; value: ReactNode }) {
   return (
@@ -279,7 +279,7 @@ function SaveStatus({ pending, error }: { pending: boolean; error: string | null
   return null;
 }
 
-function StatusEditor({
+export function StatusEditor({
   orderId,
   value,
   options,
@@ -322,7 +322,7 @@ function StatusEditor({
   );
 }
 
-function InvoiceEditor({
+export function InvoiceEditor({
   orderId,
   field,
   value,
@@ -372,9 +372,12 @@ function InvoiceEditor({
   );
 }
 
-type ProcessorField = Exclude<EditableOrderField, "processingStatus" | "invoiceToClient" | "invoiceFromVendor">;
+export type ProcessorField = Exclude<
+  EditableOrderField,
+  "processingStatus" | "invoiceToClient" | "invoiceFromVendor"
+>;
 
-function TextEditor({
+export function TextEditor({
   orderId,
   field,
   value,
@@ -419,7 +422,7 @@ function TextEditor({
   );
 }
 
-function TextAreaEditor({
+export function TextAreaEditor({
   orderId,
   field,
   value,
@@ -465,7 +468,7 @@ function TextAreaEditor({
   );
 }
 
-function NumberEditor({
+export function NumberEditor({
   orderId,
   field,
   value,
@@ -512,7 +515,7 @@ function NumberEditor({
   );
 }
 
-function DateEditor({
+export function DateEditor({
   orderId,
   field,
   value,
@@ -552,7 +555,7 @@ function DateEditor({
   );
 }
 
-function SelectEditor({
+export function SelectEditor({
   orderId,
   field,
   value,

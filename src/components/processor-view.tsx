@@ -10,7 +10,7 @@ import {
   isOrderFinished,
 } from "@/lib/business-rules";
 import { AgeBadge } from "@/components/badge";
-import OrderTable from "@/components/order-table";
+import ProcessorGrid from "@/components/processor-grid";
 import OrderDetailDrawer from "@/components/order-detail-drawer";
 import { updateOrderStatusAction } from "@/lib/order-actions";
 
@@ -36,7 +36,7 @@ export default function ProcessorView({ orders, processors }: ProcessorViewProps
   const [incentiveFilter, setIncentiveFilter] = useState<"All" | "Not paid" | "Paid">("All");
   const [payMonth, setPayMonth] = useState<string>("All");
   const [search, setSearch] = useState("");
-  const [view, setView] = useState<"board" | "list">("board");
+  const [view, setView] = useState<"board" | "list">("list");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [localEdits, setLocalEdits] = useState<Record<string, Partial<Order>>>({});
 
@@ -205,17 +205,15 @@ export default function ProcessorView({ orders, processors }: ProcessorViewProps
           ))}
         </div>
       ) : (
-        <OrderTable
+        <ProcessorGrid
           orders={filtered}
-          role="processor"
-          showFinancials={false}
-          showCostPrice
-          canEditStatus
-          canEditProcessorFields
+          statusOptions={STATUS_OPTIONS}
+          onSaved={(orderId, patch) => applyLocalEdit(orderId, patch)}
         />
       )}
 
-      {selected && (
+      {/* Board cards are compact, so clicking one still opens the full detail panel. */}
+      {selected && view === "board" && (
         <OrderDetailDrawer
           order={selected}
           showFinancials={false}
