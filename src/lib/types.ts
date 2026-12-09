@@ -2,13 +2,36 @@
 // Column names mirror the CONTROL spreadsheet's "Orders" tab headers exactly,
 // so the Sheets reader can map by header name instead of position.
 
-export type Role = "admin" | "sales" | "processor";
+export type Role = "admin" | "sales" | "processor" | "outreacher" | "accountant";
 
-export interface AllowlistEntry {
-  email: string;
-  role: Role;
+/**
+ * A team member account, created and managed entirely by an admin through the
+ * in-app "Manage Team" panel. Stored in Postgres (see src/lib/db.ts /
+ * src/lib/users.ts) — there is no email allow-list anymore.
+ */
+export interface TeamUser {
+  id: string;
+  /** URL-safe, unique, auto-generated from name (e.g. "ali", "amna"). Used for the personalized /u/[slug] landing page. */
+  slug: string;
+  name: string;
+  /** Unique login username (not necessarily an email). */
+  username: string;
+  /** bcrypt hash — never the plaintext password. */
+  passwordHash: string;
+  /** One or more roles this account holds. Order matters: first is the default/primary role. */
+  roles: Role[];
+  /**
+   * If this account has more than one role, whether they're allowed to switch
+   * between role views themselves. Admin-controlled per person (e.g. Ali can
+   * switch between Outreacher/Processor; someone else with 2 roles might not
+   * be given the switcher and instead just always lands on their primary role).
+   */
+  allowRoleSwitch: boolean;
   /** For sales persons: which per-person order sheet / name this maps to (e.g. "Amna"). */
   salesPersonName?: string;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export type ProcessingStatus =

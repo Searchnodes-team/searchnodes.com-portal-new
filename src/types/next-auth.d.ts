@@ -1,15 +1,35 @@
 import type { DefaultSession } from "next-auth";
+import type { Role } from "@/lib/types";
 
 declare module "next-auth" {
   interface Session {
     user: {
-      role?: string;
+      id: string;
+      slug: string;
+      roles: Role[];
+      /** Which role's view they're currently in (relevant when roles.length > 1). */
+      activeRole: Role;
+      allowRoleSwitch: boolean;
+      salesPersonName?: string;
     } & DefaultSession["user"];
+  }
+
+  interface User {
+    id: string;
+    slug: string;
+    roles: Role[];
+    allowRoleSwitch: boolean;
+    salesPersonName?: string | null;
   }
 }
 
 declare module "next-auth/jwt" {
   interface JWT {
-    role?: string;
+    userId?: string;
+    slug?: string;
+    roles?: Role[];
+    activeRole?: Role;
+    allowRoleSwitch?: boolean;
+    salesPersonName?: string;
   }
 }

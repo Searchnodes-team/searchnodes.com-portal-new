@@ -6,7 +6,7 @@ import type { Order, Role } from "./types";
  * sell price or profit at all (not just a hidden column).
  */
 export function stripOrderForRole(order: Order, role: Role): Order {
-  if (role === "processor") {
+  if (role === "processor" || role === "outreacher") {
     return {
       ...order,
       sellPrice: 0,
@@ -14,12 +14,12 @@ export function stripOrderForRole(order: Order, role: Role): Order {
       salesIncentivePercent: 0,
       salesIncentiveUsd: 0,
       salesIncentivePaidPkr: 0,
-      // Client-side financial details are sales/admin concerns, not processor.
+      // Client-side financial details are sales/admin concerns, not processor/outreacher.
       invoiceToClient: "",
       paymentFromClient: order.paymentFromClient, // status alone is fine (needed for Finished calc context)
     };
   }
-  // admin and sales see everything (sales sees sell + cost price per spec)
+  // admin, sales and accountant see full pricing (sales/accountant per spec, admin always)
   return order;
 }
 
@@ -30,12 +30,12 @@ export function getVisibleOrders(
   salesPersonName?: string
 ): Order[] {
   let visible: Order[];
-  if (role === "admin") {
+  if (role === "admin" || role === "accountant") {
     visible = allOrders;
   } else if (role === "sales") {
     visible = allOrders.filter((o) => o.salesPerson === salesPersonName);
   } else {
-    // processor: sees ALL processing orders, cost-only
+    // processor / outreacher: sees ALL processing orders, cost-only
     visible = allOrders;
   }
   return visible.map((o) => stripOrderForRole(o, role));

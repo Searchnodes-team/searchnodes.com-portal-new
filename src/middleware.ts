@@ -6,7 +6,10 @@ import { NextResponse } from "next/server";
 // never receive page HTML/data, they're redirected before anything renders.
 export default auth((req) => {
   const { pathname } = req.nextUrl;
-  const isPublic = pathname.startsWith("/login") || pathname.startsWith("/api/auth");
+  const isPublic =
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/setup") ||
+    pathname.startsWith("/api/auth");
 
   if (isPublic) return NextResponse.next();
 

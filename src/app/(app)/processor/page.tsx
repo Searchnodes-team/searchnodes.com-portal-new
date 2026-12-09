@@ -4,7 +4,7 @@ import { getVisibleOrders } from "@/lib/view-filter";
 import ProcessorView from "@/components/processor-view";
 
 export default async function ProcessorPage() {
-  const { entry } = await requireRole(["admin", "processor"]);
+  const { role } = await requireRole(["admin", "processor"]);
   const allOrders = await getOrders();
 
   // Strip sell price / profit server-side for processor role before anything
@@ -19,7 +19,7 @@ export default async function ProcessorPage() {
       <p className="mb-6 text-sm text-slate-500">
         Cost price only. Incentive shown in PKR per SearchNodes policy.
       </p>
-      <ProcessorView orders={orders} processors={entry!.role === "admin" ? processors : []} />
+      <ProcessorView orders={orders} processors={role === "admin" ? processors : []} />
     </div>
   );
 }

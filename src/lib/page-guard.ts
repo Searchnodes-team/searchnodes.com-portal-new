@@ -1,21 +1,29 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import { getAllowlistEntry } from "@/lib/allowlist";
 import type { Role } from "@/lib/types";
 
 /**
  * Call at the top of any Server Component page. Redirects to /login if not
- * signed in, and to / if signed in but the role isn't in `allowedRoles`.
- * Returns the allow-list entry (role + salesPersonName) for convenience.
+ * signed in, and to that user's own personalized home if signed in but their
+ * *active* role isn't in `allowedRoles`.
+ *
+ * Checks the session's `activeRole` (not just "any role on the account"), so
+ * a multi-role account that's currently switched to Processor view can't load
+ * Sales-only data just because Sales is also one of their roles.
  */
 export async function requireRole(allowedRoles: Role[]) {
   const session = await auth();
-  if (!session?.user?.email) {
+  if (!session?.user?.id) {
     redirect("/login");
   }
-  const entry = getAllowlistEntry(session.user.email);
-  if (!entry || !allowedRoles.includes(entry.role)) {
-    redirect("/");
+  const activeRole = session.user.activeRole;
+  if (!activeRole || !allowedRoles.includes(activeRole)) {
+    redirect(`/u/${session.user.slug}`);
   }
-  return { entry, email: session.user.email! };
+  return {
+    role: activeRole,
+    salesPersonName: session.user.salesPersonName,
+    slug: session.user.slug,
+    name: session.user.name,
+  };
 }

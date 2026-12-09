@@ -3,11 +3,11 @@ import { getOrders } from "@/lib/sheets";
 import SalesView from "@/components/sales-view";
 
 export default async function SalesPage() {
-  const { entry } = await requireRole(["admin", "sales"]);
+  const { role, salesPersonName } = await requireRole(["admin", "sales"]);
   const orders = await getOrders();
 
   const salesPeople = Array.from(new Set(orders.map((o) => o.salesPerson))).sort();
-  const lockedSalesPerson = entry!.role === "sales" ? entry!.salesPersonName : undefined;
+  const lockedSalesPerson = role === "sales" ? salesPersonName : undefined;
 
   return (
     <div>
