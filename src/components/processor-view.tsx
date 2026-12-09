@@ -97,7 +97,7 @@ export default function ProcessorView({ orders, processors }: ProcessorViewProps
         <TotalCard label="Incentive (PKR)" value={`₨${totals.incentivePkr.toLocaleString()}`} />
       </div>
 
-      <OrderTable orders={filtered} role="processor" showFinancials={false} showCostPrice />
+      <OrderTable orders={filtered} role="processor" showFinancials={false} showCostPrice canEditStatus />
     </div>
   );
 }

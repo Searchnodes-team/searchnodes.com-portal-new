@@ -10,7 +10,15 @@ export default async function OrdersPage() {
     <div>
       <h1 className="mb-1 text-xl font-semibold text-slate-900">Orders</h1>
       <p className="mb-6 text-sm text-slate-500">All running work across the team.</p>
-      <OrderTable orders={orders} role="admin" showFinancials showCostPrice showInvoice />
+      <OrderTable
+        orders={orders}
+        role="admin"
+        showFinancials
+        showCostPrice
+        showInvoice
+        canEditStatus
+        canEditInvoice
+      />
     </div>
   );
 }

@@ -59,4 +59,20 @@ export async function ensureSchema(): Promise<void> {
   // database that was provisioned before this feature — add it if missing
   // rather than requiring a manual migration.
   await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS can_view_cost_price BOOLEAN NOT NULL DEFAULT false`;
+
+  // Order overrides: edits made inside the portal (status, invoices) for an
+  // order that otherwise still lives in the CONTROL Google Sheet. Keyed by
+  // the sheet's own Order ID. This is the beginning of moving order data off
+  // the Sheet and into the portal's own database — the Sheet stays
+  // untouched and these values take priority whenever they're set.
+  await sql`
+    CREATE TABLE IF NOT EXISTS order_overrides (
+      order_id TEXT PRIMARY KEY,
+      processing_status TEXT,
+      invoice_to_client TEXT,
+      invoice_from_vendor TEXT,
+      updated_by TEXT,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
 }

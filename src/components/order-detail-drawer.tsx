@@ -1,9 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, useTransition, type ReactNode } from "react";
+import clsx from "clsx";
 import type { Order } from "@/lib/types";
 import { Badge } from "@/components/badge";
 import { formatDisplayDate } from "@/lib/business-rules";
+import { updateOrderStatusAction, updateInvoiceAction } from "@/lib/order-actions";
 
 function Field({ label, value }: { label: string; value: ReactNode }) {
   return (
@@ -19,12 +21,20 @@ export default function OrderDetailDrawer({
   showFinancials,
   showCostPrice,
   showInvoice = false,
+  canEditStatus = false,
+  canEditInvoice = false,
+  statusOptions = [],
+  onSaved,
   onClose,
 }: {
   order: Order;
   showFinancials: boolean;
   showCostPrice: boolean;
   showInvoice?: boolean;
+  canEditStatus?: boolean;
+  canEditInvoice?: boolean;
+  statusOptions?: string[];
+  onSaved?: (patch: Partial<Order>) => void;
   onClose: () => void;
 }) {
   return (
@@ -42,7 +52,21 @@ export default function OrderDetailDrawer({
 
         <dl className="grid grid-cols-2 gap-4">
           <Field label="Order date" value={formatDisplayDate(order.orderDate)} />
-          <Field label="Status" value={<Badge>{order.processingStatus}</Badge>} />
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">Status</dt>
+            <dd className="mt-0.5 text-sm text-slate-800">
+              {canEditStatus ? (
+                <StatusEditor
+                  orderId={order.orderId}
+                  value={order.processingStatus}
+                  options={statusOptions}
+                  onSaved={(status) => onSaved?.({ processingStatus: status })}
+                />
+              ) : (
+                <Badge>{order.processingStatus}</Badge>
+              )}
+            </dd>
+          </div>
           <Field label="Client" value={order.client} />
           <Field label="Website" value={order.website} />
           <Field label="Sales person" value={order.salesPerson} />
@@ -61,8 +85,44 @@ export default function OrderDetailDrawer({
           <Field label="Sales status" value={<Badge>{order.salesStatus}</Badge>} />
           <Field label="Payment from client" value={<Badge>{order.paymentFromClient}</Badge>} />
           <Field label="Payment to vendor" value={<Badge>{order.paymentToVendor}</Badge>} />
-          {showInvoice && <Field label="Invoice to client" value={order.invoiceToClient} />}
-          {showInvoice && <Field label="Invoice from vendor" value={order.invoiceFromVendor} />}
+          {showInvoice && (
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                Invoice to client
+              </dt>
+              <dd className="mt-0.5 text-sm text-slate-800">
+                {canEditInvoice ? (
+                  <InvoiceEditor
+                    orderId={order.orderId}
+                    field="invoiceToClient"
+                    value={order.invoiceToClient}
+                    onSaved={(v) => onSaved?.({ invoiceToClient: v })}
+                  />
+                ) : (
+                  order.invoiceToClient || "-"
+                )}
+              </dd>
+            </div>
+          )}
+          {showInvoice && (
+            <div>
+              <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                Invoice from vendor
+              </dt>
+              <dd className="mt-0.5 text-sm text-slate-800">
+                {canEditInvoice ? (
+                  <InvoiceEditor
+                    orderId={order.orderId}
+                    field="invoiceFromVendor"
+                    value={order.invoiceFromVendor}
+                    onSaved={(v) => onSaved?.({ invoiceFromVendor: v })}
+                  />
+                ) : (
+                  order.invoiceFromVendor || "-"
+                )}
+              </dd>
+            </div>
+          )}
           <Field label="Link status" value={order.linkStatus} />
           <Field label="Last link check" value={formatDisplayDate(order.lastLinkCheck)} />
         </dl>
@@ -94,6 +154,108 @@ export default function OrderDetailDrawer({
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function StatusEditor({
+  orderId,
+  value,
+  options,
+  onSaved,
+}: {
+  orderId: string;
+  value: string;
+  options: string[];
+  onSaved: (status: string) => void;
+}) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  function handleChange(next: string) {
+    setError(null);
+    startTransition(async () => {
+      const res = await updateOrderStatusAction(orderId, next);
+      if (res.ok) {
+        onSaved(next);
+      } else {
+        setError(res.error ?? "Could not save.");
+      }
+    });
+  }
+
+  return (
+    <div>
+      <select
+        value={value}
+        disabled={pending}
+        onChange={(e) => handleChange(e.target.value)}
+        className={clsx(
+          "w-full rounded-md border border-slate-300 px-2 py-1 text-sm",
+          pending && "opacity-60"
+        )}
+      >
+        {!options.includes(value) && <option value={value}>{value}</option>}
+        {options.map((s) => (
+          <option key={s} value={s}>
+            {s}
+          </option>
+        ))}
+      </select>
+      {error && <div className="mt-1 text-xs text-red-600">{error}</div>}
+    </div>
+  );
+}
+
+function InvoiceEditor({
+  orderId,
+  field,
+  value,
+  onSaved,
+}: {
+  orderId: string;
+  field: "invoiceToClient" | "invoiceFromVendor";
+  value: string;
+  onSaved: (value: string) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [savedTick, setSavedTick] = useState(false);
+
+  function save() {
+    if (draft === value) return;
+    setError(null);
+    startTransition(async () => {
+      const res = await updateInvoiceAction(orderId, field, draft);
+      if (res.ok) {
+        onSaved(draft);
+        setSavedTick(true);
+        setTimeout(() => setSavedTick(false), 1500);
+      } else {
+        setError(res.error ?? "Could not save.");
+      }
+    });
+  }
+
+  return (
+    <div>
+      <input
+        value={draft}
+        disabled={pending}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        }}
+        placeholder="Invoice #"
+        className={clsx(
+          "w-full rounded-md border border-slate-300 px-2 py-1 text-sm",
+          pending && "opacity-60"
+        )}
+      />
+      {savedTick && <div className="mt-1 text-xs text-emerald-600">Saved</div>}
+      {error && <div className="mt-1 text-xs text-red-600">{error}</div>}
     </div>
   );
 }

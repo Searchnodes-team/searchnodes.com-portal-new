@@ -1,6 +1,7 @@
 import { google } from "googleapis";
 import type { Order, LostLink } from "./types";
 import { generateMockOrders, generateMockLostLinks } from "./mock-data";
+import { getAllOverrides, applyOverrides } from "./order-overrides";
 
 /**
  * Data-access layer for the CONTROL and Processing spreadsheets.
@@ -152,13 +153,23 @@ async function fetchLostLinksFromSheet(): Promise<LostLink[]> {
   }));
 }
 
+/**
+ * Orders as the rest of the app should see them: the Sheet's data (cached,
+ * read-only) with any saved portal overrides — status/invoice edits made
+ * inside the portal — applied on top. Overrides are re-read on every call
+ * (not cached) so an edit shows up immediately, not after the Sheet cache's
+ * 90s TTL.
+ */
 export async function getOrders(): Promise<Order[]> {
+  let base: Order[];
   if (ordersCache && Date.now() - ordersCache.fetchedAt < CACHE_TTL_MS) {
-    return ordersCache.data;
+    base = ordersCache.data;
+  } else {
+    base = hasRealCredentials() ? await fetchOrdersFromSheet() : generateMockOrders();
+    ordersCache = { data: base, fetchedAt: Date.now() };
   }
-  const data = hasRealCredentials() ? await fetchOrdersFromSheet() : generateMockOrders();
-  ordersCache = { data, fetchedAt: Date.now() };
-  return data;
+  const overrides = await getAllOverrides();
+  return applyOverrides(base, overrides);
 }
 
 export async function getLostLinks(): Promise<LostLink[]> {

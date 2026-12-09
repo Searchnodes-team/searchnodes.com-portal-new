@@ -1,0 +1,115 @@
+import { sql, ensureSchema } from "./db";
+import type { Order } from "./types";
+
+/**
+ * Order overrides: the portal's own record of edits to an order (status,
+ * invoice numbers) that was originally sourced from the CONTROL Google
+ * Sheet. The Sheet is read-only to this app (service account has Viewer
+ * access only) and stays untouched — an override simply takes priority
+ * over the Sheet's value for that field whenever one has been saved.
+ *
+ * This is deliberately the ONLY write path for order data in the portal.
+ * As more fields grow overrides over time, this table becomes the portal's
+ * own source of truth and the Sheet import becomes a one-time/background
+ * seed rather than the live system of record.
+ */
+
+export interface OrderOverride {
+  orderId: string;
+  processingStatus: string | null;
+  invoiceToClient: string | null;
+  invoiceFromVendor: string | null;
+  updatedBy: string | null;
+  updatedAt: string;
+}
+
+interface OverrideRow {
+  order_id: string;
+  processing_status: string | null;
+  invoice_to_client: string | null;
+  invoice_from_vendor: string | null;
+  updated_by: string | null;
+  updated_at: string;
+}
+
+function rowToOverride(r: OverrideRow): OrderOverride {
+  return {
+    orderId: r.order_id,
+    processingStatus: r.processing_status,
+    invoiceToClient: r.invoice_to_client,
+    invoiceFromVendor: r.invoice_from_vendor,
+    updatedBy: r.updated_by,
+    updatedAt: r.updated_at,
+  };
+}
+
+/**
+ * Loads every saved override, keyed by order ID. Fails soft (returns an
+ * empty map) when there's no database configured, e.g. a local build
+ * without DATABASE_URL pulled — the app should still render with plain
+ * Sheet data in that case rather than crash.
+ */
+export async function getAllOverrides(): Promise<Record<string, OrderOverride>> {
+  try {
+    await ensureSchema();
+    const rows = (await sql`SELECT * FROM order_overrides`) as unknown as OverrideRow[];
+    const map: Record<string, OrderOverride> = {};
+    for (const r of rows) map[r.order_id] = rowToOverride(r);
+    return map;
+  } catch {
+    return {};
+  }
+}
+
+/** Merges saved overrides on top of the Sheet-sourced orders. */
+export function applyOverrides(
+  orders: Order[],
+  overrides: Record<string, OrderOverride>
+): Order[] {
+  if (Object.keys(overrides).length === 0) return orders;
+  return orders.map((o) => {
+    const ov = overrides[o.orderId];
+    if (!ov) return o;
+    return {
+      ...o,
+      processingStatus: ov.processingStatus ?? o.processingStatus,
+      invoiceToClient: ov.invoiceToClient ?? o.invoiceToClient,
+      invoiceFromVendor: ov.invoiceFromVendor ?? o.invoiceFromVendor,
+    };
+  });
+}
+
+export interface UpsertOverrideInput {
+  orderId: string;
+  processingStatus?: string;
+  invoiceToClient?: string;
+  invoiceFromVendor?: string;
+  updatedBy: string;
+}
+
+/** Saves one or more fields for an order. Only the fields passed are changed. */
+export async function upsertOrderOverride(input: UpsertOverrideInput): Promise<void> {
+  await ensureSchema();
+  const { orderId, processingStatus, invoiceToClient, invoiceFromVendor, updatedBy } = input;
+
+  const existingRows =
+    (await sql`SELECT * FROM order_overrides WHERE order_id = ${orderId}`) as unknown as OverrideRow[];
+  const current = existingRows[0];
+
+  const nextStatus = processingStatus !== undefined ? processingStatus : current?.processing_status ?? null;
+  const nextInvoiceToClient =
+    invoiceToClient !== undefined ? invoiceToClient : current?.invoice_to_client ?? null;
+  const nextInvoiceFromVendor =
+    invoiceFromVendor !== undefined ? invoiceFromVendor : current?.invoice_from_vendor ?? null;
+
+  await sql`
+    INSERT INTO order_overrides (order_id, processing_status, invoice_to_client, invoice_from_vendor, updated_by, updated_at)
+    VALUES (${orderId}, ${nextStatus}, ${nextInvoiceToClient}, ${nextInvoiceFromVendor}, ${updatedBy}, now())
+    ON CONFLICT (order_id) DO UPDATE SET
+      processing_status = EXCLUDED.processing_status,
+      invoice_to_client = EXCLUDED.invoice_to_client,
+      invoice_from_vendor = EXCLUDED.invoice_from_vendor,
+      updated_by = EXCLUDED.updated_by,
+      updated_at = EXCLUDED.updated_at
+  `;
+}

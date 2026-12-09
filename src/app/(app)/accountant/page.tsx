@@ -17,7 +17,14 @@ export default async function AccountantPage() {
         All orders with full pricing, for reconciling client payments, vendor payments and incentive
         payouts.
       </p>
-      <OrderTable orders={orders} role="accountant" showFinancials showCostPrice showInvoice />
+      <OrderTable
+        orders={orders}
+        role="accountant"
+        showFinancials
+        showCostPrice
+        showInvoice
+        canEditInvoice
+      />
     </div>
   );
 }

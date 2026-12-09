@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import type { Order, Role } from "@/lib/types";
 import {
-  formatAge,
   formatDisplayDate,
   isAdvanceRequested,
   isLate,
@@ -12,6 +12,17 @@ import {
 } from "@/lib/business-rules";
 import { Badge, AgeBadge } from "@/components/badge";
 import OrderDetailDrawer from "@/components/order-detail-drawer";
+import { updateOrderStatusAction } from "@/lib/order-actions";
+
+const DEFAULT_STATUS_OPTIONS = [
+  "Not started",
+  "Writing article",
+  "In progress",
+  "Waiting for advance payment",
+  "Waiting for new deal",
+  "Live",
+  "Request rejected",
+];
 
 interface OrderTableProps {
   orders: Order[];
@@ -22,21 +33,53 @@ interface OrderTableProps {
   showCostPrice: boolean;
   /** Show the invoice column (to-client / from-vendor). Admin, accountant, sales. */
   showInvoice?: boolean;
+  /** Admin, or processor viewing the Processor dashboard, can change processing status directly. */
+  canEditStatus?: boolean;
+  /** Admin, accountant, or a sales person (on their own orders) can fill in invoice numbers. */
+  canEditInvoice?: boolean;
 }
 
-export default function OrderTable({ orders, role, showFinancials, showCostPrice, showInvoice = false }: OrderTableProps) {
+export default function OrderTable({
+  orders,
+  role,
+  showFinancials,
+  showCostPrice,
+  showInvoice = false,
+  canEditStatus = false,
+  canEditInvoice = false,
+}: OrderTableProps) {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
   const [showFinished, setShowFinished] = useState(false);
-  const [selected, setSelected] = useState<Order | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Optimistic local edits, keyed by order ID, layered on top of `orders` so
+  // a save shows up instantly while the server copy catches up in the
+  // background via router.refresh().
+  const [localEdits, setLocalEdits] = useState<Record<string, Partial<Order>>>({});
+
+  const displayed = useMemo(
+    () => orders.map((o) => (localEdits[o.orderId] ? { ...o, ...localEdits[o.orderId] } : o)),
+    [orders, localEdits]
+  );
+
+  function applyLocalEdit(orderId: string, patch: Partial<Order>) {
+    setLocalEdits((prev) => ({ ...prev, [orderId]: { ...prev[orderId], ...patch } }));
+    router.refresh();
+  }
 
   const statuses = useMemo(() => {
-    const set = new Set(orders.map((o) => o.processingStatus));
+    const set = new Set(displayed.map((o) => o.processingStatus));
     return ["All", ...Array.from(set)];
-  }, [orders]);
+  }, [displayed]);
+
+  const statusOptions = useMemo(() => {
+    const set = new Set([...DEFAULT_STATUS_OPTIONS, ...displayed.map((o) => o.processingStatus)]);
+    return Array.from(set);
+  }, [displayed]);
 
   const filtered = useMemo(() => {
-    return orders.filter((o) => {
+    return displayed.filter((o) => {
       const finished = isOrderFinished(o);
       if (finished && !showFinished) return false;
       if (statusFilter !== "All" && o.processingStatus !== statusFilter) return false;
@@ -46,7 +89,9 @@ export default function OrderTable({ orders, role, showFinancials, showCostPrice
       }
       return true;
     });
-  }, [orders, statusFilter, search, showFinished]);
+  }, [displayed, statusFilter, search, showFinished]);
+
+  const selected = selectedId ? displayed.find((o) => o.orderId === selectedId) ?? null : null;
 
   return (
     <div>
@@ -109,7 +154,7 @@ export default function OrderTable({ orders, role, showFinancials, showCostPrice
             {filtered.map((o) => (
               <tr
                 key={o.orderId}
-                onClick={() => setSelected(o)}
+                onClick={() => setSelectedId(o.orderId)}
                 className={clsx(
                   "cursor-pointer hover:bg-slate-50",
                   isAdvanceRequested(o) && "bg-orange-50"
@@ -124,7 +169,16 @@ export default function OrderTable({ orders, role, showFinancials, showCostPrice
                 <td className="px-3 py-2 text-slate-700">{o.salesPerson}</td>
                 <td className="px-3 py-2 text-slate-700">{o.processor}</td>
                 <td className="px-3 py-2">
-                  <Badge>{o.processingStatus}</Badge>
+                  {canEditStatus ? (
+                    <StatusSelect
+                      orderId={o.orderId}
+                      value={o.processingStatus}
+                      options={statusOptions}
+                      onSaved={(status) => applyLocalEdit(o.orderId, { processingStatus: status })}
+                    />
+                  ) : (
+                    <Badge>{o.processingStatus}</Badge>
+                  )}
                 </td>
                 {showFinancials && (
                   <td className="px-3 py-2 text-right text-slate-700">${o.sellPrice}</td>
@@ -167,9 +221,62 @@ export default function OrderTable({ orders, role, showFinancials, showCostPrice
           showFinancials={showFinancials}
           showCostPrice={showCostPrice}
           showInvoice={showInvoice}
-          onClose={() => setSelected(null)}
+          canEditStatus={canEditStatus}
+          canEditInvoice={canEditInvoice}
+          statusOptions={statusOptions}
+          onSaved={(patch) => applyLocalEdit(selected.orderId, patch)}
+          onClose={() => setSelectedId(null)}
         />
       )}
+    </div>
+  );
+}
+
+function StatusSelect({
+  orderId,
+  value,
+  options,
+  onSaved,
+}: {
+  orderId: string;
+  value: string;
+  options: string[];
+  onSaved: (status: string) => void;
+}) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  function handleChange(next: string) {
+    setError(null);
+    startTransition(async () => {
+      const res = await updateOrderStatusAction(orderId, next);
+      if (res.ok) {
+        onSaved(next);
+      } else {
+        setError(res.error ?? "Could not save.");
+      }
+    });
+  }
+
+  return (
+    <div onClick={(e) => e.stopPropagation()}>
+      <select
+        value={value}
+        disabled={pending}
+        onChange={(e) => handleChange(e.target.value)}
+        className={clsx(
+          "rounded-md border border-slate-300 px-2 py-1 text-xs",
+          pending && "opacity-60"
+        )}
+      >
+        {!options.includes(value) && <option value={value}>{value}</option>}
+        {options.map((s) => (
+          <option key={s} value={s}>
+            {s}
+          </option>
+        ))}
+      </select>
+      {error && <div className="mt-1 text-xs text-red-600">{error}</div>}
     </div>
   );
 }

@@ -14,7 +14,12 @@ interface SalesViewProps {
   showCostPrice: boolean;
 }
 
-export default function SalesView({ orders, salesPeople, lockedSalesPerson, showCostPrice }: SalesViewProps) {
+export default function SalesView({
+  orders,
+  salesPeople,
+  lockedSalesPerson,
+  showCostPrice,
+}: SalesViewProps) {
   const [salesPerson, setSalesPerson] = useState(lockedSalesPerson ?? salesPeople[0] ?? "All");
   const [incentiveFilter, setIncentiveFilter] = useState<"All" | "Not paid" | "Paid">("All");
   const [payMonth, setPayMonth] = useState<string>("All");
@@ -105,7 +110,14 @@ export default function SalesView({ orders, salesPeople, lockedSalesPerson, show
         <TotalCard label="Incentive (USD)" value={`$${totals.incentiveUsd.toLocaleString()}`} />
       </div>
 
-      <OrderTable orders={filtered} role="sales" showFinancials showCostPrice={showCostPrice} showInvoice />
+      <OrderTable
+        orders={filtered}
+        role="sales"
+        showFinancials
+        showCostPrice={showCostPrice}
+        showInvoice
+        canEditInvoice
+      />
     </div>
   );
 }
