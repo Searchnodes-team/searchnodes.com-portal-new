@@ -1,6 +1,6 @@
 import { getCatalogFilterOptions, getCatalogSites } from "@/lib/catalog";
 import AdvertiserShell from "./shell";
-import { Card, GoldButton, OutlineButton, ServiceTile, WelcomeBanner } from "./ui";
+import { GoldButton, OutlineButton, ServiceTile, TrustTile, WelcomeBanner } from "./ui";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +8,7 @@ export default async function AdvertiserLandingPage() {
   const [sites, filterOptions] = await Promise.all([getCatalogSites(), getCatalogFilterOptions()]);
   const avgDr = sites.length ? Math.round(sites.reduce((s, x) => s + x.dr, 0) / sites.length) : 0;
   const avgPrice = sites.length ? Math.round(sites.reduce((s, x) => s + x.price, 0) / sites.length) : 0;
+  const topSites = [...sites].sort((a, b) => b.dr - a.dr).slice(0, 3);
 
   return (
     <AdvertiserShell>
@@ -26,7 +27,7 @@ export default async function AdvertiserLandingPage() {
         />
 
         <div>
-          <h2 className="font-heading mb-3 text-sm font-bold uppercase tracking-wide text-white/50">
+          <h2 className="font-heading mb-3 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
             What are you looking for?
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -75,17 +76,54 @@ export default async function AdvertiserLandingPage() {
           </div>
         </div>
 
-        <Card className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="font-heading text-lg font-bold">Own a website?</h2>
-            <p className="mt-1 text-sm text-white/60">
-              List your site with us and our team will review it for the inventory above.
-            </p>
+        <div>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-heading text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
+              Top Picks This Week
+            </h2>
+            <a href="/advertiser/order" className="text-xs font-medium text-gold-500 hover:text-gold-400">
+              Browse all {sites.length} sites →
+            </a>
           </div>
-          <OutlineButton href="/advertiser/sell-your-site" className="shrink-0">
-            List Your Site
-          </OutlineButton>
-        </Card>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {topSites.map((site) => (
+              <a
+                key={site.id}
+                href="/advertiser/order"
+                className="rounded-xl border border-adv-card-border bg-adv-card p-4 transition hover:border-gold-400/40"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="truncate font-medium text-adv-fg">{site.domain}</span>
+                  <span className="font-heading shrink-0 font-bold text-gold-500">${site.price}</span>
+                </div>
+                <div className="mt-1 text-xs text-adv-fg-faint">{site.niche}</div>
+                <div className="mt-2 flex gap-3 text-xs text-adv-fg-muted">
+                  <span>
+                    DA <span className="font-semibold text-adv-fg">{site.da}</span>
+                  </span>
+                  <span>
+                    DR <span className="font-semibold text-adv-fg">{site.dr}</span>
+                  </span>
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <TrustTile
+            title="100% White Hat"
+            description="Every placement follows Google's guidelines — no PBNs, no link farms."
+          />
+          <TrustTile
+            title="Verified Metrics"
+            description="DA, DR and traffic figures are checked before a site ever reaches the catalog."
+          />
+          <TrustTile
+            title="A Dedicated Rep"
+            description="Every request is assigned to a real person on our team, not a ticket queue."
+          />
+        </div>
       </div>
     </AdvertiserShell>
   );

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import clsx from "clsx";
 
 interface NavItem {
@@ -26,12 +26,61 @@ const NAV_ITEMS: NavItem[] = [
     label: "Place New Order",
     icon: <Icon path="M12 5v14m-7-7h14" />,
   },
-  {
-    href: "/advertiser/sell-your-site",
-    label: "Sell Your Site",
-    icon: <Icon path="M3 12h18M12 3c2.5 2.6 4 5.8 4 9s-1.5 6.4-4 9c-2.5-2.6-4-5.8-4-9s1.5-6.4 4-9z" />,
-  },
 ];
+
+const THEME_KEY = "sn-advertiser-theme";
+const THEME_EVENT = "sn-advertiser-theme-change";
+
+// Synced via useSyncExternalStore rather than useState+useEffect: localStorage
+// is an external store, and this pattern avoids both a hydration mismatch
+// (server has no localStorage, so getServerSnapshot always returns "dark")
+// and a setState-in-effect flash. Writing the preference dispatches a custom
+// event so every subscribed component (just this one) re-reads immediately —
+// the native "storage" event alone only fires in *other* tabs.
+function subscribeToTheme(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(THEME_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(THEME_EVENT, callback);
+  };
+}
+function getThemeSnapshot(): "dark" | "light" {
+  return window.localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
+}
+function getThemeServerSnapshot(): "dark" | "light" {
+  return "dark";
+}
+
+function ThemeToggle({ theme, onToggle }: { theme: "dark" | "light"; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+      className="flex items-center gap-1.5 rounded-lg border border-adv-border bg-adv-surface-1 px-3 py-2 text-xs font-medium text-adv-fg-muted transition hover:bg-adv-surface-2 hover:text-adv-fg"
+    >
+      {theme === "dark" ? (
+        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.75}>
+          <path
+            d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.75}>
+          <circle cx="12" cy="12" r="4.5" />
+          <path
+            d="M12 2.5v2M12 19.5v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2.5 12h2M19.5 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"
+            strokeLinecap="round"
+          />
+        </svg>
+      )}
+      {theme === "dark" ? "Dark" : "Light"}
+    </button>
+  );
+}
 
 export default function AdvertiserShell({
   children,
@@ -47,6 +96,13 @@ export default function AdvertiserShell({
   activeRequestToken?: string;
 }) {
   const pathname = usePathname();
+  const theme = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, getThemeServerSnapshot);
+
+  function toggleTheme() {
+    const next = theme === "dark" ? "light" : "dark";
+    window.localStorage.setItem(THEME_KEY, next);
+    window.dispatchEvent(new Event(THEME_EVENT));
+  }
 
   const items: NavItem[] = activeRequestToken
     ? [
@@ -58,6 +114,8 @@ export default function AdvertiserShell({
         ...NAV_ITEMS,
       ]
     : NAV_ITEMS;
+
+  const chatHref = activeRequestToken ? "#chat" : null;
 
   return (
     <div className="mx-auto flex min-h-screen max-w-7xl">
@@ -100,7 +158,29 @@ export default function AdvertiserShell({
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 px-5 py-6 sm:px-8 sm:py-8">{children}</main>
+      <main
+        data-theme={theme === "light" ? "light" : undefined}
+        className="min-w-0 flex-1 bg-adv-bg px-5 py-6 text-adv-fg sm:px-8 sm:py-8"
+      >
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <Link href="/advertiser" className="font-heading text-lg font-extrabold tracking-tight sm:hidden">
+            Search<span className="sn-wordmark-accent">Nodes</span>
+          </Link>
+          <span className="hidden text-xs text-adv-fg-faint sm:inline">
+            Need anything? Reach out any time.
+          </span>
+          <div className="ml-auto flex items-center gap-2">
+            <a
+              href={chatHref ?? "mailto:support@searchnodes.com"}
+              className="rounded-lg border border-adv-border bg-adv-surface-1 px-3 py-2 text-xs font-medium text-adv-fg-muted transition hover:bg-adv-surface-2 hover:text-adv-fg"
+            >
+              Message Support
+            </a>
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
+          </div>
+        </div>
+        {children}
+      </main>
     </div>
   );
 }

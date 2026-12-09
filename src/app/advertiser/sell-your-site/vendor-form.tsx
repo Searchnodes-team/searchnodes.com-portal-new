@@ -50,8 +50,8 @@ export default function VendorForm() {
     return (
       <Card className="mt-8 p-6 text-center">
         <h2 className="font-heading text-lg font-bold">Thanks — we&apos;ve got it 🎉</h2>
-        <p className="mt-2 text-sm text-white/60">
-          Our team will review <span className="text-white">{domain}</span> and reach out at{" "}
+        <p className="mt-2 text-sm text-adv-fg-muted">
+          Our team will review <span className="text-adv-fg">{domain}</span> and reach out at{" "}
           {contactEmail} once it&apos;s been checked.
         </p>
       </Card>
@@ -111,7 +111,7 @@ export default function VendorForm() {
       </Card>
 
       <Card className="space-y-4 p-5">
-        <h2 className="font-heading text-sm font-bold uppercase tracking-wide text-white/70">
+        <h2 className="font-heading text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
           Your Contact Details
         </h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

@@ -25,7 +25,7 @@ export function Pill({ children, tone = "violet" }: { children: ReactNode; tone?
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={clsx("rounded-2xl border border-brand-card-border bg-brand-card", className)}>
+    <div className={clsx("rounded-2xl border border-adv-card-border bg-adv-card", className)}>
       {children}
     </div>
   );
@@ -47,7 +47,7 @@ export function GoldButton({
   className?: string;
 }) {
   const cls = clsx(
-    "inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-br from-gold-500 to-gold-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-gold-600/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-br from-gold-500 to-gold-600 px-6 py-3 text-sm font-semibold text-adv-fg shadow-lg shadow-gold-600/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50",
     className
   );
   if (href) {
@@ -80,7 +80,7 @@ export function OutlineButton({
   className?: string;
 }) {
   const cls = clsx(
-    "inline-flex items-center justify-center gap-2 rounded-lg border border-white/30 bg-white/8 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex items-center justify-center gap-2 rounded-lg border border-adv-border bg-adv-surface-1 px-6 py-3 text-sm font-semibold text-adv-fg transition hover:bg-adv-surface-2 disabled:cursor-not-allowed disabled:opacity-50",
     className
   );
   if (href) {
@@ -100,8 +100,8 @@ export function OutlineButton({
 export function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div>
-      <div className="font-heading text-2xl font-extrabold text-white">{value}</div>
-      <div className="mt-0.5 text-xs text-white/50">{label}</div>
+      <div className="font-heading text-2xl font-extrabold text-adv-fg">{value}</div>
+      <div className="mt-0.5 text-xs text-adv-fg-muted">{label}</div>
     </div>
   );
 }
@@ -123,19 +123,23 @@ export function WelcomeBanner({
 }) {
   return (
     <Card className="overflow-hidden">
-      <div className="flex flex-wrap items-start justify-between gap-4 p-6 pb-5">
-        <div>
+      <div className="relative flex flex-wrap items-start justify-between gap-4 overflow-hidden p-6 pb-5">
+        <div
+          className="pointer-events-none absolute -right-16 -top-24 h-56 w-56 rounded-full opacity-25 blur-3xl"
+          style={{ background: "radial-gradient(circle, var(--gold-500), transparent 70%)" }}
+        />
+        <div className="relative">
           <h1 className="font-heading text-xl font-extrabold sm:text-2xl">{title}</h1>
-          <p className="mt-1 text-sm text-white/50">{subtitle}</p>
+          <p className="mt-1 text-sm text-adv-fg-muted">{subtitle}</p>
         </div>
         {(primary || secondary) && (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className="relative flex shrink-0 flex-wrap items-center gap-2">
             {secondary}
             {primary}
           </div>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-4 border-t border-white/10 bg-black/15 px-6 py-5 sm:grid-cols-4">
+      <div className="relative grid grid-cols-2 gap-4 border-t border-adv-border bg-adv-bg-soft px-6 py-5 sm:grid-cols-4">
         {stats.map((s) => (
           <Stat key={s.label} value={s.value} label={s.label} />
         ))}
@@ -159,17 +163,27 @@ export function ServiceTile({
   return (
     <Link
       href={href}
-      className="group rounded-xl border border-brand-card-border bg-brand-card p-4 transition hover:border-gold-400/40 hover:bg-white/[0.04]"
+      className="group rounded-xl border border-adv-card-border bg-adv-card p-4 transition hover:border-gold-400/40 hover:bg-adv-surface-1"
     >
       <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gold-400/10 text-gold-400">
         {icon}
       </div>
-      <div className="font-heading mt-3 text-sm font-bold text-white">{title}</div>
-      <p className="mt-1 text-xs text-white/50">{description}</p>
+      <div className="font-heading mt-3 text-sm font-bold text-adv-fg">{title}</div>
+      <p className="mt-1 text-xs text-adv-fg-muted">{description}</p>
       <span className="mt-3 inline-block text-xs font-medium text-gold-400 opacity-0 transition group-hover:opacity-100">
         Get started →
       </span>
     </Link>
+  );
+}
+
+/** A small trust/benefit callout — three sit side by side under the fold. */
+export function TrustTile({ title, description }: { title: string; description: string }) {
+  return (
+    <div className="rounded-xl border border-adv-card-border bg-adv-card/60 p-4">
+      <div className="font-heading text-sm font-bold text-adv-fg">{title}</div>
+      <p className="mt-1 text-xs text-adv-fg-muted">{description}</p>
+    </div>
   );
 }
 
@@ -184,7 +198,7 @@ export function Field({
 }) {
   return (
     <div>
-      <div className="mb-1.5 text-xs font-medium uppercase tracking-wide text-white/50">
+      <div className="mb-1.5 text-xs font-medium uppercase tracking-wide text-adv-fg-muted">
         {label}
         {required && <span className="ml-1 text-gold-400">*</span>}
       </div>
@@ -194,4 +208,4 @@ export function Field({
 }
 
 export const inputClass =
-  "w-full rounded-lg border border-white/15 bg-white/5 px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/20";
+  "w-full rounded-lg border border-adv-border bg-adv-surface-1 px-3.5 py-2.5 text-sm text-adv-fg placeholder:text-adv-fg-faint focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/20";

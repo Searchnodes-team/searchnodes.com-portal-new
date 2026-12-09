@@ -22,6 +22,35 @@
   --gold-400: #fbbf24;
   --gold-500: #f59e0b;
   --gold-600: #d97706;
+
+  /* Client-portal (advertiser) surface tokens — theme-aware. The sidebar
+     stays permanently dark (brand identity anchor); only the main content
+     area switches between these two sets via data-theme on <main>. */
+  --adv-bg: var(--brand-ink);
+  --adv-bg-soft: var(--brand-ink-alt);
+  --adv-card: var(--brand-card);
+  --adv-card-border: rgba(124, 58, 237, 0.28);
+  --adv-fg: #ffffff;
+  --adv-fg-muted: rgba(255, 255, 255, 0.62);
+  --adv-fg-faint: rgba(255, 255, 255, 0.42);
+  --adv-border: rgba(255, 255, 255, 0.14);
+  --adv-surface-1: rgba(255, 255, 255, 0.05);
+  --adv-surface-2: rgba(255, 255, 255, 0.11);
+  --adv-input: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="light"] {
+  --adv-bg: #f6f4f1;
+  --adv-bg-soft: #ece8e1;
+  --adv-card: #ffffff;
+  --adv-card-border: rgba(124, 58, 237, 0.16);
+  --adv-fg: #19152b;
+  --adv-fg-muted: rgba(25, 21, 43, 0.64);
+  --adv-fg-faint: rgba(25, 21, 43, 0.45);
+  --adv-border: rgba(25, 21, 43, 0.1);
+  --adv-surface-1: rgba(25, 21, 43, 0.04);
+  --adv-surface-2: rgba(25, 21, 43, 0.08);
+  --adv-input: rgba(25, 21, 43, 0.03);
 }
 
 @theme inline {
@@ -46,6 +75,18 @@
   --color-gold-400: var(--gold-400);
   --color-gold-500: var(--gold-500);
   --color-gold-600: var(--gold-600);
+
+  --color-adv-bg: var(--adv-bg);
+  --color-adv-bg-soft: var(--adv-bg-soft);
+  --color-adv-card: var(--adv-card);
+  --color-adv-card-border: var(--adv-card-border);
+  --color-adv-fg: var(--adv-fg);
+  --color-adv-fg-muted: var(--adv-fg-muted);
+  --color-adv-fg-faint: var(--adv-fg-faint);
+  --color-adv-border: var(--adv-border);
+  --color-adv-surface-1: var(--adv-surface-1);
+  --color-adv-surface-2: var(--adv-surface-2);
+  --color-adv-input: var(--adv-input);
 }
 
 body {

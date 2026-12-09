@@ -5,7 +5,7 @@ import { Card, GoldButton, OutlineButton, WelcomeBanner } from "../../ui";
 import RequestChat from "./chat";
 
 const STATUS_TONE: Record<string, string> = {
-  New: "text-white/60",
+  New: "text-adv-fg-muted",
   Assigned: "text-brand-300",
   "In talks": "text-gold-400",
   Won: "text-emerald-400",
@@ -36,41 +36,41 @@ export default async function RequestTrackingPage({
             { value: `$${total}`, label: "Total value" },
           ]}
           primary={<GoldButton href="/advertiser/order">+ Place New Order</GoldButton>}
-          secondary={<OutlineButton href="/advertiser/sell-your-site">List a Site</OutlineButton>}
+          secondary={<OutlineButton href="#chat">Message Team</OutlineButton>}
         />
 
         <div>
-          <h2 className="font-heading mb-3 text-sm font-bold uppercase tracking-wide text-white/50">
+          <h2 className="font-heading mb-3 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
             Your Request
           </h2>
-          <Card className="divide-y divide-white/10 p-0">
+          <Card className="divide-y divide-adv-border p-0">
             {request.items.map((item) => (
               <div key={item.id} className="flex items-center justify-between gap-4 p-4">
                 <div className="min-w-0">
                   <div className="font-medium">{item.domain}</div>
-                  <div className="mt-0.5 truncate text-xs text-white/40">
+                  <div className="mt-0.5 truncate text-xs text-adv-fg-faint">
                     {item.niche} · DA {item.da} · DR {item.dr}
                     {item.targetUrl ? ` · → ${item.targetUrl}` : ""}
                   </div>
                 </div>
-                <div className={`shrink-0 text-xs font-semibold ${STATUS_TONE[request.status] ?? "text-white/60"}`}>
+                <div className={`shrink-0 text-xs font-semibold ${STATUS_TONE[request.status] ?? "text-adv-fg-muted"}`}>
                   {request.status}
                 </div>
                 <div className="shrink-0 font-heading font-bold text-gold-400">${item.price}</div>
               </div>
             ))}
             <div className="flex items-center justify-between p-4">
-              <span className="text-sm font-semibold text-white/70">Total</span>
+              <span className="text-sm font-semibold text-adv-fg-muted">Total</span>
               <span className="font-heading text-xl font-extrabold text-gold-400">${total}</span>
             </div>
           </Card>
         </div>
 
-        <div>
-          <h2 className="font-heading mb-1 text-sm font-bold uppercase tracking-wide text-white/50">
+        <div id="chat" className="scroll-mt-6">
+          <h2 className="font-heading mb-1 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
             Message Your Account Team
           </h2>
-          <p className="mb-3 text-xs text-white/40">
+          <p className="mb-3 text-xs text-adv-fg-faint">
             Questions, changes to your requirements, or an article you want to attach — send it here.
           </p>
           <RequestChat token={token} messages={messages} />

@@ -20,7 +20,7 @@ interface SiteDetails {
 }
 
 const selectClass =
-  "rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/20 [&>option]:bg-brand-ink";
+  "rounded-lg border border-adv-border bg-adv-surface-1 px-3 py-2 text-sm text-adv-fg focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/20 [&>option]:bg-adv-card";
 
 export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) {
   const router = useRouter();
@@ -127,7 +127,7 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
       {step === 1 && (
         <div className="mt-8">
           <h1 className="font-heading text-2xl font-extrabold">Browse Our Inventory</h1>
-          <p className="mt-1 text-sm text-white/50">
+          <p className="mt-1 text-sm text-adv-fg-muted">
             {sites.length} verified publisher sites. Select the ones that fit your niche and budget.
           </p>
 
@@ -167,7 +167,7 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
               <option value="250">Under $250</option>
               <option value="350">Under $350</option>
             </select>
-            <span className="ml-auto text-xs text-white/40">{filtered.length} sites match</span>
+            <span className="ml-auto text-xs text-adv-fg-faint">{filtered.length} sites match</span>
           </Card>
 
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -180,25 +180,25 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="truncate font-medium text-white">{site.domain}</div>
-                      <div className="mt-0.5 text-xs text-white/40">
+                      <div className="truncate font-medium text-adv-fg">{site.domain}</div>
+                      <div className="mt-0.5 text-xs text-adv-fg-faint">
                         {site.niche} · {site.country}
                       </div>
                     </div>
                     <div className="shrink-0 text-right">
                       <div className="font-heading text-lg font-bold text-gold-400">${site.price}</div>
-                      <div className="text-[10px] text-white/40">{site.turnaroundDays}d turnaround</div>
+                      <div className="text-[10px] text-adv-fg-faint">{site.turnaroundDays}d turnaround</div>
                     </div>
                   </div>
-                  <div className="mt-3 flex items-center gap-4 text-xs text-white/60">
+                  <div className="mt-3 flex items-center gap-4 text-xs text-adv-fg-muted">
                     <span>
-                      DA <span className="font-semibold text-white">{site.da}</span>
+                      DA <span className="font-semibold text-adv-fg">{site.da}</span>
                     </span>
                     <span>
-                      DR <span className="font-semibold text-white">{site.dr}</span>
+                      DR <span className="font-semibold text-adv-fg">{site.dr}</span>
                     </span>
                     <span>
-                      Traffic <span className="font-semibold text-white">{site.traffic.toLocaleString()}</span>
+                      Traffic <span className="font-semibold text-adv-fg">{site.traffic.toLocaleString()}</span>
                     </span>
                   </div>
                   <button
@@ -207,7 +207,7 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
                     className={`mt-3 w-full rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                       isSelected
                         ? "bg-brand-500/20 text-brand-300 hover:bg-brand-500/30"
-                        : "bg-white/10 text-white hover:bg-white/20"
+                        : "bg-adv-surface-2 text-adv-fg hover:bg-adv-surface-2"
                     }`}
                   >
                     {isSelected ? "✓ Selected" : "+ Select Site"}
@@ -216,7 +216,7 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
               );
             })}
             {filtered.length === 0 && (
-              <div className="col-span-2 rounded-xl border border-dashed border-white/15 py-10 text-center text-sm text-white/40">
+              <div className="col-span-2 rounded-xl border border-dashed border-adv-border py-10 text-center text-sm text-adv-fg-faint">
                 No sites match these filters — try widening your search.
               </div>
             )}
@@ -224,9 +224,9 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
 
           {selectedList.length > 0 && (
             <div className="sticky bottom-4 mt-6">
-              <Card className="flex items-center justify-between gap-4 border-gold-400/30 bg-brand-ink/95 p-4 shadow-2xl backdrop-blur">
+              <Card className="flex items-center justify-between gap-4 border-gold-400/30 bg-adv-card/95 p-4 shadow-2xl backdrop-blur">
                 <div className="text-sm">
-                  <span className="font-semibold text-white">{selectedList.length}</span> site
+                  <span className="font-semibold text-adv-fg">{selectedList.length}</span> site
                   {selectedList.length === 1 ? "" : "s"} selected ·{" "}
                   <span className="font-semibold text-gold-400">${total}</span> total
                 </div>
@@ -240,7 +240,7 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
       {step === 2 && (
         <div className="mt-8">
           <h1 className="font-heading text-2xl font-extrabold">Tell Us Your Requirements</h1>
-          <p className="mt-1 text-sm text-white/50">
+          <p className="mt-1 text-sm text-adv-fg-muted">
             Add the target URL and anchor text for each site, then your contact details.
           </p>
 
@@ -249,7 +249,7 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
               <Card key={site.id} className="p-4">
                 <div className="mb-3 flex items-center justify-between">
                   <span className="font-medium">{site.domain}</span>
-                  <span className="text-xs text-white/40">
+                  <span className="text-xs text-adv-fg-faint">
                     DA {site.da} · DR {site.dr} · ${site.price}
                   </span>
                 </div>
@@ -276,7 +276,7 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
           </div>
 
           <Card className="mt-6 space-y-4 p-5">
-            <h2 className="font-heading text-sm font-bold uppercase tracking-wide text-white/70">
+            <h2 className="font-heading text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
               Your Contact Details
             </h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -325,14 +325,14 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
       {step === 3 && (
         <div className="mt-8">
           <h1 className="font-heading text-2xl font-extrabold">Review Your Request</h1>
-          <p className="mt-1 text-sm text-white/50">Check everything below, then submit.</p>
+          <p className="mt-1 text-sm text-adv-fg-muted">Check everything below, then submit.</p>
 
-          <Card className="mt-6 divide-y divide-white/10 p-0">
+          <Card className="mt-6 divide-y divide-adv-border p-0">
             {selectedList.map((site) => (
               <div key={site.id} className="flex items-center justify-between gap-4 p-4">
                 <div className="min-w-0">
                   <div className="font-medium">{site.domain}</div>
-                  <div className="mt-0.5 truncate text-xs text-white/40">
+                  <div className="mt-0.5 truncate text-xs text-adv-fg-faint">
                     → {details[site.domain]?.targetUrl || "no target URL set"} · anchor: &quot;
                     {details[site.domain]?.anchorText || "none"}&quot;
                   </div>
@@ -341,26 +341,26 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
               </div>
             ))}
             <div className="flex items-center justify-between p-4">
-              <span className="text-sm font-semibold text-white/70">Total</span>
+              <span className="text-sm font-semibold text-adv-fg-muted">Total</span>
               <span className="font-heading text-xl font-extrabold text-gold-400">${total}</span>
             </div>
           </Card>
 
-          <Card className="mt-4 p-4 text-sm text-white/70">
+          <Card className="mt-4 p-4 text-sm text-adv-fg-muted">
             <div>
-              <span className="text-white/40">Name:</span> {fullName}
+              <span className="text-adv-fg-faint">Name:</span> {fullName}
             </div>
             <div>
-              <span className="text-white/40">Email:</span> {email}
+              <span className="text-adv-fg-faint">Email:</span> {email}
             </div>
             {company && (
               <div>
-                <span className="text-white/40">Company:</span> {company}
+                <span className="text-adv-fg-faint">Company:</span> {company}
               </div>
             )}
             {notes && (
               <div className="mt-2">
-                <span className="text-white/40">Notes:</span> {notes}
+                <span className="text-adv-fg-faint">Notes:</span> {notes}
               </div>
             )}
           </Card>
@@ -396,16 +396,16 @@ function Steps({ current }: { current: Step }) {
             <div
               className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
                 active
-                  ? "bg-gold-500 text-white"
+                  ? "bg-gold-500 text-adv-fg"
                   : done
                     ? "bg-brand-500/30 text-brand-300"
-                    : "bg-white/10 text-white/40"
+                    : "bg-adv-surface-2 text-adv-fg-faint"
               }`}
             >
               {done ? "✓" : n}
             </div>
-            <span className={`text-sm ${active ? "text-white" : "text-white/40"}`}>{label}</span>
-            {i < labels.length - 1 && <span className="h-px w-8 bg-white/10" />}
+            <span className={`text-sm ${active ? "text-adv-fg" : "text-adv-fg-faint"}`}>{label}</span>
+            {i < labels.length - 1 && <span className="h-px w-8 bg-adv-surface-2" />}
           </div>
         );
       })}
