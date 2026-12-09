@@ -241,7 +241,9 @@ export default function OrderTable({
                   <td className="whitespace-nowrap px-3 py-2 text-right text-slate-700">${o.costPrice}</td>
                 )}
                 {showInvoice && (
-                  <td className="px-3 py-2 text-slate-500">{o.invoiceToClient || "-"}</td>
+                  <td className="px-3 py-2 text-slate-500">
+                    <InvoiceValue value={o.invoiceToClient} />
+                  </td>
                 )}
                 <td className="whitespace-nowrap px-3 py-2 text-slate-500">{formatDisplayDate(o.liveDate)}</td>
                 {showLiveLinkColumns && (
@@ -307,6 +309,27 @@ export default function OrderTable({
 
 function Muted() {
   return <span className="text-slate-300">-</span>;
+}
+
+/** Invoice values are sometimes a link (to a PDF, a Google Doc, a payment
+ *  receipt) and sometimes just a number/reference — only the former should
+ *  be rendered as a clickable link. */
+function InvoiceValue({ value }: { value: string }) {
+  if (!value) return <Muted />;
+  if (/^https?:\/\//i.test(value.trim())) {
+    return (
+      <a
+        href={value}
+        target="_blank"
+        rel="noreferrer"
+        onClick={(e) => e.stopPropagation()}
+        className="block max-w-[10rem] truncate text-brand-600 hover:underline"
+      >
+        {value}
+      </a>
+    );
+  }
+  return <>{value}</>;
 }
 
 function TruncatedLink({ url }: { url: string }) {

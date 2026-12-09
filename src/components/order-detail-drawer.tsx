@@ -31,6 +31,26 @@ function Field({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
+/** Invoice values are sometimes a link (to a PDF, a Google Doc, a receipt)
+ *  and sometimes just a number/reference — only the former renders as a
+ *  clickable link. */
+function InvoiceDisplay({ value }: { value: string }) {
+  if (!value) return <>-</>;
+  if (/^https?:\/\//i.test(value.trim())) {
+    return (
+      <a
+        href={value}
+        target="_blank"
+        rel="noreferrer"
+        className="break-all text-brand-600 hover:underline"
+      >
+        {value}
+      </a>
+    );
+  }
+  return <>{value}</>;
+}
+
 function EditableDt({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
@@ -317,7 +337,7 @@ export default function OrderDetailDrawer({
                   onSaved={(v) => onSaved?.({ invoiceToClient: v })}
                 />
               ) : (
-                order.invoiceToClient || "-"
+                <InvoiceDisplay value={order.invoiceToClient} />
               )}
             </EditableDt>
           )}
@@ -330,7 +350,7 @@ export default function OrderDetailDrawer({
                 onSaved={(v) => onSaved?.({ invoiceFromVendor: v })}
               />
             ) : (
-              order.invoiceFromVendor || "-"
+              <InvoiceDisplay value={order.invoiceFromVendor} />
             )}
           </EditableDt>
           <EditableDt label="Writing">
