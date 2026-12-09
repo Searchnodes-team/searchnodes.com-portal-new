@@ -58,6 +58,90 @@ export function getOrderPayMonth(order: Order, basis: "sales" | "processor"): Pa
   return getPayMonthForDate(d);
 }
 
+/** The pay-month cycle that is in progress right now. */
+export function getCurrentPayMonth(): PayMonth {
+  return getPayMonthForDate(new Date());
+}
+
+/** The pay-month cycle immediately after the given one. */
+export function advancePayMonth(pm: PayMonth): PayMonth {
+  // pm.endMonth is 1-indexed for the CURRENT cycle's end month, which is exactly the
+  // 0-indexed value of the NEXT month — so this date always lands in the next cycle.
+  return getPayMonthForDate(new Date(pm.endYear, pm.endMonth, 10));
+}
+
+/** The pay-month cycle immediately before the given one. */
+export function previousPayMonth(pm: PayMonth): PayMonth {
+  return getPayMonthForDate(new Date(pm.endYear, pm.endMonth - 2, 10));
+}
+
+/**
+ * The pay-month an order should be counted under RIGHT NOW.
+ * - If the order already has a locking date (liveDate for processor payouts,
+ *   clientPaidDate for sales payouts), its cycle is fixed to whenever that
+ *   actually happened — finished business doesn't move.
+ * - Otherwise the order is still open: start from its original order-date
+ *   cycle and roll it forward past any cycle that has already closed, so an
+ *   order that didn't go live (or didn't get paid) before its cycle ended
+ *   automatically moves into the current open cycle instead of sitting
+ *   stuck in a closed one.
+ */
+export function getEffectivePayMonth(order: Order, basis: "sales" | "processor"): PayMonth | null {
+  const lockedDateStr = basis === "sales" ? order.clientPaidDate : order.liveDate;
+  if (lockedDateStr) {
+    const d = new Date(lockedDateStr);
+    if (!isNaN(d.getTime())) return getPayMonthForDate(d);
+  }
+
+  const baseDateStr = order.orderDate;
+  if (!baseDateStr) return null;
+  const baseDate = new Date(baseDateStr);
+  if (isNaN(baseDate.getTime())) return null;
+
+  let pm = getPayMonthForDate(baseDate);
+  const today = new Date();
+  for (let guard = 0; guard < 240 && new Date(pm.endDate) < today; guard++) {
+    pm = advancePayMonth(pm);
+  }
+  return pm;
+}
+
+/**
+ * Pay-month dropdown options: every cycle that actually appears among the
+ * given orders (using the auto-rolled-forward "effective" cycle, so stale
+ * unfinished orders show up under the current month, not a dead one) plus a
+ * trailing window of recent cycles, so a brand-new cycle appears the moment
+ * it starts even before any order has landed in it yet. Never includes a
+ * cycle that hasn't started. Sorted most-recent first.
+ */
+export function getPayMonthOptions(
+  orders: Order[],
+  basis: "sales" | "processor",
+  trailingMonths = 6
+): PayMonth[] {
+  const current = getCurrentPayMonth();
+  const currentKey = current.endYear * 12 + current.endMonth;
+
+  const byKey = new Map<number, PayMonth>();
+  const add = (pm: PayMonth | null) => {
+    if (!pm) return;
+    byKey.set(pm.endYear * 12 + pm.endMonth, pm);
+  };
+
+  orders.forEach((o) => add(getEffectivePayMonth(o, basis)));
+
+  let pm = current;
+  for (let i = 0; i < trailingMonths; i++) {
+    add(pm);
+    pm = previousPayMonth(pm);
+  }
+
+  return Array.from(byKey.entries())
+    .filter(([key]) => key <= currentKey)
+    .sort((a, b) => b[0] - a[0])
+    .map(([, value]) => value);
+}
+
 /** FINISHED = Processing status Live AND Payment from client Done AND Payment to vendor Done. */
 export function isOrderFinished(order: Order): boolean {
   return (
