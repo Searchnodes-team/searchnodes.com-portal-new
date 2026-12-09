@@ -53,6 +53,10 @@ export interface OrderOverrideFields {
    *  moving processingStatus to "Live" auto-stamps liveDate. */
   paymentFromClient?: string | null;
   clientPaidDate?: string | null;
+  /** Soft-delete flag for a Sheet-sourced order — the Sheet is read-only, so
+   *  this hides the order everywhere in the portal instead of removing a
+   *  row. A portal-created order is hard-deleted instead (see portal-orders.ts). */
+  deleted?: boolean | null;
 }
 
 export interface OrderOverride extends OrderOverrideFields {
@@ -88,6 +92,7 @@ interface OverrideRow {
   sell_price: string | null;
   payment_from_client: string | null;
   client_paid_date: string | null;
+  deleted: boolean | null;
   updated_by: string | null;
   updated_at: string;
 }
@@ -120,6 +125,7 @@ function rowToOverride(r: OverrideRow): OrderOverride {
     sellPrice: r.sell_price !== null && r.sell_price !== undefined ? Number(r.sell_price) : null,
     paymentFromClient: r.payment_from_client,
     clientPaidDate: r.client_paid_date,
+    deleted: r.deleted,
     updatedBy: r.updated_by,
     updatedAt: r.updated_at,
   };
@@ -214,6 +220,7 @@ const COLUMN_MAP: Record<keyof OrderOverrideFields, string> = {
   sellPrice: "sell_price",
   paymentFromClient: "payment_from_client",
   clientPaidDate: "client_paid_date",
+  deleted: "deleted",
 };
 
 /** Saves one or more fields for an order. Only the fields passed are changed. */
@@ -226,11 +233,11 @@ export async function upsertOrderOverride(input: UpsertOverrideInput): Promise<v
   const current = existingRows[0] ? rowToOverride(existingRows[0]) : null;
 
   // Merge: a field that wasn't passed keeps whatever's already saved.
-  const merged: Record<string, string | number | null> = {};
+  const merged: Record<string, string | number | boolean | null> = {};
   for (const key of Object.keys(COLUMN_MAP) as (keyof OrderOverrideFields)[]) {
     const column = COLUMN_MAP[key];
     const passed = fields[key];
-    merged[column] = passed !== undefined ? passed ?? null : current?.[key] ?? null;
+    merged[column] = passed !== undefined ? passed ?? null : current?.[key] ?? (key === "deleted" ? false : null);
   }
 
   await sql`
@@ -241,7 +248,7 @@ export async function upsertOrderOverride(input: UpsertOverrideInput): Promise<v
       link_status, last_link_check, link_check_note,
       client, website, link_type, target_url, anchor_text,
       client_article_details, sales_notes, sell_price,
-      payment_from_client, client_paid_date,
+      payment_from_client, client_paid_date, deleted,
       updated_by, updated_at
     )
     VALUES (
@@ -251,7 +258,7 @@ export async function upsertOrderOverride(input: UpsertOverrideInput): Promise<v
       ${merged.link_status}, ${merged.last_link_check}, ${merged.link_check_note},
       ${merged.client}, ${merged.website}, ${merged.link_type}, ${merged.target_url}, ${merged.anchor_text},
       ${merged.client_article_details}, ${merged.sales_notes}, ${merged.sell_price},
-      ${merged.payment_from_client}, ${merged.client_paid_date},
+      ${merged.payment_from_client}, ${merged.client_paid_date}, ${merged.deleted},
       ${updatedBy}, now()
     )
     ON CONFLICT (order_id) DO UPDATE SET
@@ -280,7 +287,15 @@ export async function upsertOrderOverride(input: UpsertOverrideInput): Promise<v
       sell_price = EXCLUDED.sell_price,
       payment_from_client = EXCLUDED.payment_from_client,
       client_paid_date = EXCLUDED.client_paid_date,
+      deleted = EXCLUDED.deleted,
       updated_by = EXCLUDED.updated_by,
       updated_at = EXCLUDED.updated_at
   `;
+}
+
+/** Removes any saved override row for an order — used when a portal-created
+ *  order is hard-deleted outright, so no orphan override row is left behind. */
+export async function deleteOrderOverride(orderId: string): Promise<void> {
+  await ensureSchema();
+  await sql`DELETE FROM order_overrides WHERE order_id = ${orderId}`;
 }

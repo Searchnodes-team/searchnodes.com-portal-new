@@ -19,6 +19,11 @@ export default async function OrdersPage() {
         canEditStatus
         canEditInvoice
         canEditProcessorFields
+        canEditSalesFields
+        canEditPaymentStatus
+        canDelete
+        showLiveLinkColumns
+        showProcessorFilter
       />
     </div>
   );

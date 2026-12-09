@@ -11,6 +11,7 @@ import {
   updateProcessorFieldAction,
   updateLinkStatusAction,
   updatePaymentFromClientAction,
+  deleteOrderAction,
   type EditableOrderField,
 } from "@/lib/order-actions";
 
@@ -49,8 +50,10 @@ export default function OrderDetailDrawer({
   canEditProcessorFields = false,
   canEditSalesFields = false,
   canEditPaymentStatus = false,
+  canDelete = false,
   statusOptions = [],
   onSaved,
+  onDeleted,
   onClose,
 }: {
   order: Order;
@@ -68,8 +71,11 @@ export default function OrderDetailDrawer({
   /** Admin, accountant, or a sales person on their own order: payment from
    *  client and the date it was paid. */
   canEditPaymentStatus?: boolean;
+  /** Admin (any order), or a sales person (their own order): delete it outright. */
+  canDelete?: boolean;
   statusOptions?: string[];
   onSaved?: (patch: Partial<Order>) => void;
+  onDeleted?: () => void;
   onClose: () => void;
 }) {
   return (
@@ -80,9 +86,12 @@ export default function OrderDetailDrawer({
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-slate-900">{order.orderId}</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-700">
-            ✕
-          </button>
+          <div className="flex items-center gap-3">
+            {canDelete && <DeleteOrderButton orderId={order.orderId} onDeleted={onDeleted} />}
+            <button onClick={onClose} className="text-slate-400 hover:text-slate-700">
+              ✕
+            </button>
+          </div>
         </div>
 
         <dl className="grid grid-cols-2 gap-4">
@@ -590,6 +599,44 @@ export function PaymentFromClientEditor({
         ))}
       </select>
       <SaveStatus pending={pending} error={error} />
+    </div>
+  );
+}
+
+/** A plain text "Delete" link that asks for confirmation before actually
+ *  firing — no custom modal, just the browser's own confirm() since this is
+ *  a one-shot destructive action with nothing else to show. */
+function DeleteOrderButton({
+  orderId,
+  onDeleted,
+}: {
+  orderId: string;
+  onDeleted?: () => void;
+}) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  function handleClick() {
+    if (!window.confirm(`Delete order ${orderId}? This can't be undone.`)) return;
+    setError(null);
+    startTransition(async () => {
+      const res = await deleteOrderAction(orderId);
+      if (res.ok) onDeleted?.();
+      else setError(res.error ?? "Could not delete.");
+    });
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      {error && <span className="text-xs text-red-600">{error}</span>}
+      <button
+        type="button"
+        onClick={handleClick}
+        disabled={pending}
+        className="text-sm text-slate-400 hover:text-red-600 disabled:opacity-60"
+      >
+        {pending ? "Deleting…" : "Delete order"}
+      </button>
     </div>
   );
 }

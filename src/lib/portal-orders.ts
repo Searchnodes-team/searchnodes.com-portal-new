@@ -158,6 +158,15 @@ export interface CreatePortalOrderInput {
 /** Everything else (processor, status, vendor, payments…) is left at the
  *  table's own defaults and filled in later as the order moves through
  *  Processing — same as a brand-new row would start out in the Sheet. */
+/** Hard-deletes a portal-created order. Returns false (no-op) if the order
+ *  ID wasn't a portal order to begin with — e.g. it came from the Sheet,
+ *  which has to be soft-deleted instead (see order-overrides.ts). */
+export async function deletePortalOrder(orderId: string): Promise<boolean> {
+  await ensureSchema();
+  const rows = (await sql`DELETE FROM portal_orders WHERE order_id = ${orderId} RETURNING order_id`) as unknown[];
+  return rows.length > 0;
+}
+
 export async function createPortalOrder(input: CreatePortalOrderInput): Promise<void> {
   await ensureSchema();
   const today = new Date().toISOString().slice(0, 10);

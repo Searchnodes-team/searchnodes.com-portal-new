@@ -2,8 +2,8 @@
 
 import { auth } from "@/auth";
 import { getOrders } from "@/lib/sheets";
-import { upsertOrderOverride, type OrderOverrideFields } from "@/lib/order-overrides";
-import { createPortalOrder, nextOrderId } from "@/lib/portal-orders";
+import { upsertOrderOverride, deleteOrderOverride, type OrderOverrideFields } from "@/lib/order-overrides";
+import { createPortalOrder, deletePortalOrder, nextOrderId } from "@/lib/portal-orders";
 import { revalidatePath } from "next/cache";
 import type { Role } from "@/lib/types";
 
@@ -28,7 +28,7 @@ export interface ActionResult {
   ok: boolean;
   error?: string;
   /** Any extra fields the server changed as a side effect (e.g. auto-filled live date), so the UI can reflect them without a full reload. */
-  extra?: Partial<Record<EditableOrderField, string | number | null>>;
+  extra?: Partial<Record<EditableOrderField, string | number | boolean | null>>;
 }
 
 export type EditableOrderField = keyof OrderOverrideFields;
@@ -270,5 +270,42 @@ export async function createOrderAction(
     return { ok: true, orderId };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Could not create the order." };
+  }
+}
+
+/**
+ * Deletes an order outright. Admin can delete any order; a sales person can
+ * only delete an order assigned to them. A portal-created order is removed
+ * for good; a Sheet-sourced order can't actually be removed (the Sheet is
+ * read-only), so it's hidden everywhere in the portal instead via a
+ * soft-delete flag.
+ */
+export async function deleteOrderAction(orderId: string): Promise<ActionResult> {
+  try {
+    const user = await requireSessionUser();
+    const role = user.activeRole;
+    if (role !== "admin" && role !== "sales") {
+      return { ok: false, error: "You don't have permission to delete orders." };
+    }
+    const orders = await getOrders();
+    const order = orders.find((o) => o.orderId === orderId);
+    if (!order) {
+      return { ok: false, error: "Order not found." };
+    }
+    if (role === "sales" && order.salesPerson !== user.salesPersonName) {
+      return { ok: false, error: "You can only delete orders assigned to you." };
+    }
+
+    const removedFromPortal = await deletePortalOrder(orderId);
+    if (removedFromPortal) {
+      await deleteOrderOverride(orderId);
+    } else {
+      await upsertOrderOverride({ orderId, deleted: true, updatedBy: user.name ?? "unknown" });
+    }
+
+    revalidateOrderPages();
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not delete the order." };
   }
 }

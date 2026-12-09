@@ -161,6 +161,9 @@ export default function SalesView({
         canEditInvoice
         canEditSalesFields
         canEditPaymentStatus
+        canDelete
+        showLiveLinkColumns
+        showProcessorFilter
       />
 
       {showAddOrder && (

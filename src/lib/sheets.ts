@@ -183,7 +183,11 @@ export async function getOrders(): Promise<Order[]> {
     ordersCache = { data: base, fetchedAt: Date.now() };
   }
   const [overrides, portalOrders] = await Promise.all([getAllOverrides(), getPortalOrders()]);
-  return applyOverrides([...portalOrders, ...base], overrides);
+  const merged = applyOverrides([...portalOrders, ...base], overrides);
+  // A Sheet-sourced order the team deleted is soft-deleted via an override
+  // flag (the Sheet itself can't be written to); a portal-created order is
+  // hard-deleted outright, so it's simply already gone from `portalOrders`.
+  return merged.filter((o) => !overrides[o.orderId]?.deleted);
 }
 
 export async function getLostLinks(): Promise<LostLink[]> {

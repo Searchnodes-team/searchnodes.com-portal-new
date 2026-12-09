@@ -46,6 +46,12 @@ interface OrderTableProps {
   /** Admin, accountant, or a sales person on their own order: payment from
    *  client and the date it was paid. */
   canEditPaymentStatus?: boolean;
+  /** Admin (any order), or a sales person (their own order): delete it outright. */
+  canDelete?: boolean;
+  /** Adds Target URL / Anchor text / Live URL / Link status columns. */
+  showLiveLinkColumns?: boolean;
+  /** Adds a Processor filter dropdown to the toolbar, next to the status filter. */
+  showProcessorFilter?: boolean;
 }
 
 export default function OrderTable({
@@ -59,24 +65,40 @@ export default function OrderTable({
   canEditProcessorFields = false,
   canEditSalesFields = false,
   canEditPaymentStatus = false,
+  canDelete = false,
+  showLiveLinkColumns = false,
+  showProcessorFilter = false,
 }: OrderTableProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
+  const [processorFilter, setProcessorFilter] = useState<string>("All");
   const [showFinished, setShowFinished] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Optimistic local edits, keyed by order ID, layered on top of `orders` so
   // a save shows up instantly while the server copy catches up in the
   // background via router.refresh().
   const [localEdits, setLocalEdits] = useState<Record<string, Partial<Order>>>({});
+  // Deleted orders disappear immediately rather than waiting on the server
+  // round-trip + revalidation to catch up.
+  const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set());
 
   const displayed = useMemo(
-    () => orders.map((o) => (localEdits[o.orderId] ? { ...o, ...localEdits[o.orderId] } : o)),
-    [orders, localEdits]
+    () =>
+      orders
+        .filter((o) => !deletedIds.has(o.orderId))
+        .map((o) => (localEdits[o.orderId] ? { ...o, ...localEdits[o.orderId] } : o)),
+    [orders, localEdits, deletedIds]
   );
 
   function applyLocalEdit(orderId: string, patch: Partial<Order>) {
     setLocalEdits((prev) => ({ ...prev, [orderId]: { ...prev[orderId], ...patch } }));
+    router.refresh();
+  }
+
+  function handleDeleted(orderId: string) {
+    setDeletedIds((prev) => new Set(prev).add(orderId));
+    setSelectedId(null);
     router.refresh();
   }
 
@@ -90,18 +112,24 @@ export default function OrderTable({
     return Array.from(set);
   }, [displayed]);
 
+  const processors = useMemo(() => {
+    const set = new Set(displayed.map((o) => o.processor).filter(Boolean));
+    return ["All", ...Array.from(set).sort()];
+  }, [displayed]);
+
   const filtered = useMemo(() => {
     return displayed.filter((o) => {
       const finished = isOrderFinished(o);
       if (finished && !showFinished) return false;
       if (statusFilter !== "All" && o.processingStatus !== statusFilter) return false;
+      if (processorFilter !== "All" && o.processor !== processorFilter) return false;
       if (search) {
         const haystack = `${o.orderId} ${o.client} ${o.website} ${o.salesPerson} ${o.processor}`.toLowerCase();
         if (!haystack.includes(search.toLowerCase())) return false;
       }
       return true;
     });
-  }, [displayed, statusFilter, search, showFinished]);
+  }, [displayed, statusFilter, processorFilter, search, showFinished]);
 
   const selected = selectedId ? displayed.find((o) => o.orderId === selectedId) ?? null : null;
 
@@ -125,6 +153,19 @@ export default function OrderTable({
             </option>
           ))}
         </select>
+        {showProcessorFilter && (
+          <select
+            value={processorFilter}
+            onChange={(e) => setProcessorFilter(e.target.value)}
+            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+          >
+            {processors.map((p) => (
+              <option key={p} value={p}>
+                {p === "All" ? "All processors" : p}
+              </option>
+            ))}
+          </select>
+        )}
         <label className="flex items-center gap-2 text-sm text-slate-600">
           <input
             type="checkbox"
@@ -160,6 +201,14 @@ export default function OrderTable({
                 <th className="px-3 py-2 text-left font-medium text-slate-500">Invoice</th>
               )}
               <th className="px-3 py-2 text-left font-medium text-slate-500">Live date</th>
+              {showLiveLinkColumns && (
+                <>
+                  <th className="px-3 py-2 text-left font-medium text-slate-500">Target URL</th>
+                  <th className="px-3 py-2 text-left font-medium text-slate-500">Anchor text</th>
+                  <th className="px-3 py-2 text-left font-medium text-slate-500">Live URL</th>
+                  <th className="px-3 py-2 text-left font-medium text-slate-500">Link status</th>
+                </>
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 bg-white">
@@ -205,6 +254,22 @@ export default function OrderTable({
                   <td className="px-3 py-2 text-slate-500">{o.invoiceToClient || "-"}</td>
                 )}
                 <td className="px-3 py-2 text-slate-500">{formatDisplayDate(o.liveDate)}</td>
+                {showLiveLinkColumns && (
+                  <>
+                    <td className="px-3 py-2">
+                      <TruncatedLink url={o.targetUrl} />
+                    </td>
+                    <td className="max-w-[12rem] truncate px-3 py-2 text-slate-700">
+                      {o.anchorText || <Muted />}
+                    </td>
+                    <td className="px-3 py-2">
+                      <TruncatedLink url={o.liveUrl} />
+                    </td>
+                    <td className="px-3 py-2">
+                      <Badge>{o.linkStatus || "Not checked"}</Badge>
+                    </td>
+                  </>
+                )}
               </tr>
             ))}
             {filtered.length === 0 && (
@@ -215,7 +280,8 @@ export default function OrderTable({
                     (showFinancials ? 2 : 0) +
                     (showCostPrice ? 1 : 0) +
                     (showInvoice ? 1 : 0) +
-                    1
+                    1 +
+                    (showLiveLinkColumns ? 4 : 0)
                   }
                   className="px-3 py-8 text-center text-slate-400"
                 >
@@ -238,12 +304,33 @@ export default function OrderTable({
           canEditProcessorFields={canEditProcessorFields}
           canEditSalesFields={canEditSalesFields}
           canEditPaymentStatus={canEditPaymentStatus}
+          canDelete={canDelete}
           statusOptions={statusOptions}
           onSaved={(patch) => applyLocalEdit(selected.orderId, patch)}
+          onDeleted={() => handleDeleted(selected.orderId)}
           onClose={() => setSelectedId(null)}
         />
       )}
     </div>
+  );
+}
+
+function Muted() {
+  return <span className="text-slate-300">-</span>;
+}
+
+function TruncatedLink({ url }: { url: string }) {
+  if (!url) return <Muted />;
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      onClick={(e) => e.stopPropagation()}
+      className="block max-w-[12rem] truncate text-brand-600 hover:underline"
+    >
+      {url}
+    </a>
   );
 }
 

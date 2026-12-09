@@ -107,6 +107,10 @@ export async function ensureSchema(): Promise<void> {
   await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS sell_price NUMERIC`;
   await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS payment_from_client TEXT`;
   await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS client_paid_date TEXT`;
+  // Soft-delete flag: the Sheet itself is read-only, so a Sheet-sourced order
+  // can't actually be removed — this hides it everywhere in the portal
+  // instead. A portal-created order (portal_orders) is hard-deleted instead.
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS deleted BOOLEAN NOT NULL DEFAULT false`;
 
   // Orders created directly in the portal by a sales person (order ID is
   // auto-generated), rather than imported from the CONTROL Google Sheet.
