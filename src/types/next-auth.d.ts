@@ -11,6 +11,8 @@ declare module "next-auth" {
       activeRole: Role;
       allowRoleSwitch: boolean;
       salesPersonName?: string;
+      /** Sales accounts only: whether this specific person can see cost price. */
+      canViewCostPrice: boolean;
     } & DefaultSession["user"];
   }
 
@@ -20,6 +22,7 @@ declare module "next-auth" {
     roles: Role[];
     allowRoleSwitch: boolean;
     salesPersonName?: string | null;
+    canViewCostPrice: boolean;
   }
 }
 
@@ -31,5 +34,6 @@ declare module "next-auth/jwt" {
     activeRole?: Role;
     allowRoleSwitch?: boolean;
     salesPersonName?: string;
+    canViewCostPrice?: boolean;
   }
 }

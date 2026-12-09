@@ -25,18 +25,19 @@ export default async function Nav() {
   const links = activeRole ? LINKS_BY_ROLE[activeRole] ?? [] : [];
 
   return (
-    <nav className="border-b border-slate-200 bg-white">
+    <nav className="bg-brand-ink">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
         <div className="flex items-center gap-6">
-          <Link href={user ? `/u/${user.slug}` : "/"} className="text-sm font-semibold text-slate-900">
-            SearchNodes Portal
+          <Link href={user ? `/u/${user.slug}` : "/"} className="text-sm font-bold tracking-tight">
+            <span className="text-white">Search</span>
+            <span className="sn-wordmark-accent">Nodes</span>
           </Link>
           <div className="flex gap-1">
             {links.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="rounded-md px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                className="rounded-md px-3 py-1.5 text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white"
               >
                 {link.label}
               </Link>
@@ -47,14 +48,14 @@ export default async function Nav() {
           {user && user.allowRoleSwitch && user.roles.length > 1 && (
             <RoleSwitcher roles={user.roles} activeRole={user.activeRole} />
           )}
-          <span className="text-sm text-slate-500">{user?.name}</span>
+          <span className="text-sm text-slate-400">{user?.name}</span>
           <form
             action={async () => {
               "use server";
               await signOut({ redirectTo: "/login" });
             }}
           >
-            <button className="text-sm font-medium text-slate-500 hover:text-slate-900">
+            <button className="text-sm font-medium text-slate-400 hover:text-white">
               Sign out
             </button>
           </form>

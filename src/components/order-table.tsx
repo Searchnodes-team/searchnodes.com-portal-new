@@ -16,11 +16,15 @@ import OrderDetailDrawer from "@/components/order-detail-drawer";
 interface OrderTableProps {
   orders: Order[];
   role: Role;
-  /** Show sell price / profit columns. Admin + sales only. */
+  /** Show sell price / profit columns. Admin + accountant always; sales always (cost is separate). */
   showFinancials: boolean;
+  /** Show the cost price column. Admin/accountant/processor/outreacher always; sales only if admin granted it to that person. */
+  showCostPrice: boolean;
+  /** Show the invoice column (to-client / from-vendor). Admin, accountant, sales. */
+  showInvoice?: boolean;
 }
 
-export default function OrderTable({ orders, role, showFinancials }: OrderTableProps) {
+export default function OrderTable({ orders, role, showFinancials, showCostPrice, showInvoice = false }: OrderTableProps) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
   const [showFinished, setShowFinished] = useState(false);
@@ -89,9 +93,14 @@ export default function OrderTable({ orders, role, showFinancials }: OrderTableP
               {showFinancials && (
                 <th className="px-3 py-2 text-right font-medium text-slate-500">Sell</th>
               )}
-              <th className="px-3 py-2 text-right font-medium text-slate-500">Cost</th>
+              {showCostPrice && (
+                <th className="px-3 py-2 text-right font-medium text-slate-500">Cost</th>
+              )}
               {showFinancials && (
                 <th className="px-3 py-2 text-right font-medium text-slate-500">Profit</th>
+              )}
+              {showInvoice && (
+                <th className="px-3 py-2 text-left font-medium text-slate-500">Invoice</th>
               )}
               <th className="px-3 py-2 text-left font-medium text-slate-500">Live date</th>
             </tr>
@@ -120,16 +129,30 @@ export default function OrderTable({ orders, role, showFinancials }: OrderTableP
                 {showFinancials && (
                   <td className="px-3 py-2 text-right text-slate-700">${o.sellPrice}</td>
                 )}
-                <td className="px-3 py-2 text-right text-slate-700">${o.costPrice}</td>
+                {showCostPrice && (
+                  <td className="px-3 py-2 text-right text-slate-700">${o.costPrice}</td>
+                )}
                 {showFinancials && (
                   <td className="px-3 py-2 text-right font-medium text-slate-800">${o.profit}</td>
+                )}
+                {showInvoice && (
+                  <td className="px-3 py-2 text-slate-500">{o.invoiceToClient || "-"}</td>
                 )}
                 <td className="px-3 py-2 text-slate-500">{formatDisplayDate(o.liveDate)}</td>
               </tr>
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={showFinancials ? 10 : 8} className="px-3 py-8 text-center text-slate-400">
+                <td
+                  colSpan={
+                    7 +
+                    (showFinancials ? 2 : 0) +
+                    (showCostPrice ? 1 : 0) +
+                    (showInvoice ? 1 : 0) +
+                    1
+                  }
+                  className="px-3 py-8 text-center text-slate-400"
+                >
                   No orders match.
                 </td>
               </tr>
@@ -142,6 +165,8 @@ export default function OrderTable({ orders, role, showFinancials }: OrderTableP
         <OrderDetailDrawer
           order={selected}
           showFinancials={showFinancials}
+          showCostPrice={showCostPrice}
+          showInvoice={showInvoice}
           onClose={() => setSelected(null)}
         />
       )}

@@ -10,9 +10,11 @@ interface SalesViewProps {
   salesPeople: string[];
   /** If set, the sales-person picker is locked to this name (logged-in sales person). */
   lockedSalesPerson?: string;
+  /** Whether to show the Cost column — admin always; a given sales person only if granted. */
+  showCostPrice: boolean;
 }
 
-export default function SalesView({ orders, salesPeople, lockedSalesPerson }: SalesViewProps) {
+export default function SalesView({ orders, salesPeople, lockedSalesPerson, showCostPrice }: SalesViewProps) {
   const [salesPerson, setSalesPerson] = useState(lockedSalesPerson ?? salesPeople[0] ?? "All");
   const [incentiveFilter, setIncentiveFilter] = useState<"All" | "Not paid" | "Paid">("All");
   const [payMonth, setPayMonth] = useState<string>("All");
@@ -98,12 +100,12 @@ export default function SalesView({ orders, salesPeople, lockedSalesPerson }: Sa
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <TotalCard label="Sell total" value={`$${totals.sell.toLocaleString()}`} />
-        <TotalCard label="Cost total" value={`$${totals.cost.toLocaleString()}`} />
+        {showCostPrice && <TotalCard label="Cost total" value={`$${totals.cost.toLocaleString()}`} />}
         <TotalCard label="Profit" value={`$${totals.profit.toLocaleString()}`} />
         <TotalCard label="Incentive (USD)" value={`$${totals.incentiveUsd.toLocaleString()}`} />
       </div>
 
-      <OrderTable orders={filtered} role="sales" showFinancials />
+      <OrderTable orders={filtered} role="sales" showFinancials showCostPrice={showCostPrice} showInvoice />
     </div>
   );
 }

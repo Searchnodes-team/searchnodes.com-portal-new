@@ -35,6 +35,7 @@ export async function createUserAction(formData: FormData) {
   const roles = parseRoles(formData);
   const allowRoleSwitch = formData.get("allowRoleSwitch") === "on";
   const salesPersonName = String(formData.get("salesPersonName") ?? "").trim() || undefined;
+  const canViewCostPrice = formData.get("canViewCostPrice") === "on";
 
   if (!name || !username || password.length < 8 || roles.length === 0) {
     return { error: "Fill in name, username, a password of 8+ characters, and at least one role." };
@@ -43,7 +44,7 @@ export async function createUserAction(formData: FormData) {
     return { error: "That username is already taken." };
   }
 
-  await createUser({ name, username, password, roles, allowRoleSwitch, salesPersonName });
+  await createUser({ name, username, password, roles, allowRoleSwitch, salesPersonName, canViewCostPrice });
   revalidatePath("/admin/users");
   return { ok: true };
 }
@@ -60,6 +61,7 @@ export async function updateUserAction(userId: string, formData: FormData) {
   const roles = parseRoles(formData);
   const allowRoleSwitch = formData.get("allowRoleSwitch") === "on";
   const salesPersonName = String(formData.get("salesPersonName") ?? "").trim() || null;
+  const canViewCostPrice = formData.get("canViewCostPrice") === "on";
   const active = formData.get("active") === "on";
 
   if (!name || !username || roles.length === 0) {
@@ -76,6 +78,7 @@ export async function updateUserAction(userId: string, formData: FormData) {
     roles,
     allowRoleSwitch,
     salesPersonName,
+    canViewCostPrice,
     active,
   });
   revalidatePath("/admin/users");

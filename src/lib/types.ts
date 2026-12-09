@@ -29,6 +29,12 @@ export interface TeamUser {
   allowRoleSwitch: boolean;
   /** For sales persons: which per-person order sheet / name this maps to (e.g. "Amna"). */
   salesPersonName?: string;
+  /**
+   * Sales accounts never see cost price by default — an admin turns this on
+   * per person if that specific sales person should see it. Irrelevant for
+   * other roles (processor always sees cost; admin/accountant always do too).
+   */
+  canViewCostPrice: boolean;
   active: boolean;
   createdAt: string;
   updatedAt: string;

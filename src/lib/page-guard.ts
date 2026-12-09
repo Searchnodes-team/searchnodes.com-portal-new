@@ -23,6 +23,7 @@ export async function requireRole(allowedRoles: Role[]) {
   return {
     role: activeRole,
     salesPersonName: session.user.salesPersonName,
+    canViewCostPrice: session.user.canViewCostPrice,
     slug: session.user.slug,
     name: session.user.name,
   };

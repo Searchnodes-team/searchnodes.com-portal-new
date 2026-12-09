@@ -41,7 +41,7 @@ export default function RoleSwitcher({ roles, activeRole }: { roles: Role[]; act
   }
 
   return (
-    <div className="flex items-center gap-1 rounded-md bg-slate-100 p-0.5">
+    <div className="flex items-center gap-1 rounded-md bg-white/10 p-0.5">
       {roles.map((role) => (
         <button
           key={role}
@@ -50,8 +50,8 @@ export default function RoleSwitcher({ roles, activeRole }: { roles: Role[]; act
           disabled={switching}
           className={`rounded px-2.5 py-1 text-xs font-medium transition ${
             role === activeRole
-              ? "bg-white text-slate-900 shadow-sm"
-              : "text-slate-500 hover:text-slate-900"
+              ? "bg-brand-600 text-white shadow-sm"
+              : "text-slate-300 hover:text-white"
           }`}
         >
           {ROLE_LABEL[role]}

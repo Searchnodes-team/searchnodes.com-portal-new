@@ -1,11 +1,17 @@
 import type { Order, Role } from "./types";
 
+export interface StripOptions {
+  /** Sales accounts only: whether THIS specific person is allowed to see cost price. */
+  canViewCostPrice?: boolean;
+}
+
 /**
  * Role-based field stripping. This runs SERVER-SIDE before any order data is
  * handed to a client component, so a processor's browser never receives the
- * sell price or profit at all (not just a hidden column).
+ * sell price or profit at all (not just a hidden column) — and a sales
+ * account without cost-price permission never receives cost price either.
  */
-export function stripOrderForRole(order: Order, role: Role): Order {
+export function stripOrderForRole(order: Order, role: Role, options: StripOptions = {}): Order {
   if (role === "processor" || role === "outreacher") {
     return {
       ...order,
@@ -19,7 +25,12 @@ export function stripOrderForRole(order: Order, role: Role): Order {
       paymentFromClient: order.paymentFromClient, // status alone is fine (needed for Finished calc context)
     };
   }
-  // admin, sales and accountant see full pricing (sales/accountant per spec, admin always)
+  if (role === "sales" && !options.canViewCostPrice) {
+    // Sales sees sell price (and profit) by default, but cost price is hidden
+    // per sales person unless an admin has specifically turned it on for them.
+    return { ...order, costPrice: 0 };
+  }
+  // admin and accountant always see full pricing.
   return order;
 }
 
@@ -27,7 +38,8 @@ export function stripOrderForRole(order: Order, role: Role): Order {
 export function getVisibleOrders(
   allOrders: Order[],
   role: Role,
-  salesPersonName?: string
+  salesPersonName?: string,
+  options: StripOptions = {}
 ): Order[] {
   let visible: Order[];
   if (role === "admin" || role === "accountant") {
@@ -38,5 +50,5 @@ export function getVisibleOrders(
     // processor / outreacher: sees ALL processing orders, cost-only
     visible = allOrders;
   }
-  return visible.map((o) => stripOrderForRole(o, role));
+  return visible.map((o) => stripOrderForRole(o, role, options));
 }

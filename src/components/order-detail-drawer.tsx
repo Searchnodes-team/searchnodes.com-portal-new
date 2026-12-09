@@ -17,10 +17,14 @@ function Field({ label, value }: { label: string; value: ReactNode }) {
 export default function OrderDetailDrawer({
   order,
   showFinancials,
+  showCostPrice,
+  showInvoice = false,
   onClose,
 }: {
   order: Order;
   showFinancials: boolean;
+  showCostPrice: boolean;
+  showInvoice?: boolean;
   onClose: () => void;
 }) {
   return (
@@ -48,7 +52,7 @@ export default function OrderDetailDrawer({
           <Field label="Target URL" value={order.targetUrl} />
           <Field label="Anchor text" value={order.anchorText} />
           {showFinancials && <Field label="Sell price" value={`$${order.sellPrice}`} />}
-          <Field label="Cost price" value={`$${order.costPrice}`} />
+          {showCostPrice && <Field label="Cost price" value={`$${order.costPrice}`} />}
           {showFinancials && <Field label="Profit" value={`$${order.profit}`} />}
           <Field label="Vendor" value={order.vendorName} />
           <Field label="Vendor contact" value={order.vendorContact} />
@@ -57,6 +61,8 @@ export default function OrderDetailDrawer({
           <Field label="Sales status" value={<Badge>{order.salesStatus}</Badge>} />
           <Field label="Payment from client" value={<Badge>{order.paymentFromClient}</Badge>} />
           <Field label="Payment to vendor" value={<Badge>{order.paymentToVendor}</Badge>} />
+          {showInvoice && <Field label="Invoice to client" value={order.invoiceToClient} />}
+          {showInvoice && <Field label="Invoice from vendor" value={order.invoiceFromVendor} />}
           <Field label="Link status" value={order.linkStatus} />
           <Field label="Last link check" value={formatDisplayDate(order.lastLinkCheck)} />
         </dl>

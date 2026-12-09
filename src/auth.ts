@@ -32,6 +32,7 @@ export const { handlers, auth, signIn, signOut, unstable_update: updateSession }
           roles: user.roles,
           allowRoleSwitch: user.allowRoleSwitch,
           salesPersonName: user.salesPersonName ?? null,
+          canViewCostPrice: user.canViewCostPrice,
         };
       },
     }),
@@ -46,6 +47,7 @@ export const { handlers, auth, signIn, signOut, unstable_update: updateSession }
         token.roles = (user as { roles: Role[] }).roles;
         token.allowRoleSwitch = (user as { allowRoleSwitch: boolean }).allowRoleSwitch;
         token.salesPersonName = (user as { salesPersonName: string | null }).salesPersonName ?? undefined;
+        token.canViewCostPrice = (user as { canViewCostPrice: boolean }).canViewCostPrice;
         // Default active role = first/primary role on the account.
         token.activeRole = (user as { roles: Role[] }).roles[0];
       }
@@ -67,6 +69,7 @@ export const { handlers, auth, signIn, signOut, unstable_update: updateSession }
         session.user.roles = token.roles as Role[];
         session.user.allowRoleSwitch = token.allowRoleSwitch as boolean;
         session.user.salesPersonName = token.salesPersonName as string | undefined;
+        session.user.canViewCostPrice = token.canViewCostPrice as boolean;
         session.user.activeRole = token.activeRole as Role;
       }
       return session;

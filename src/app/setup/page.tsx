@@ -17,9 +17,13 @@ export default async function SetupPage({
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50">
-      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-xl font-semibold text-slate-900">Welcome to SearchNodes Portal</h1>
+    <div className="flex min-h-screen items-center justify-center bg-brand-ink">
+      <div className="w-full max-w-sm rounded-xl border border-white/10 bg-white p-8 shadow-xl">
+        <h1 className="text-xl font-bold tracking-tight">
+          <span className="text-slate-900">Welcome to Search</span>
+          <span className="sn-wordmark-accent">Nodes</span>
+          <span className="text-slate-900"> Portal</span>
+        </h1>
         <p className="mt-1 text-sm text-slate-500">
           No accounts exist yet. Create the first admin account — this will be you.
         </p>
@@ -63,7 +67,7 @@ export default async function SetupPage({
               required
               autoFocus
               placeholder="Ahmad Farid"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-400 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             />
           </div>
           <div>
@@ -76,7 +80,7 @@ export default async function SetupPage({
               type="text"
               required
               placeholder="ahmad"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-400 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             />
           </div>
           <div>
@@ -90,7 +94,7 @@ export default async function SetupPage({
               required
               minLength={8}
               placeholder="At least 8 characters"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-400 focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             />
           </div>
           {error === "invalid" && (
@@ -103,7 +107,7 @@ export default async function SetupPage({
           )}
           <button
             type="submit"
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-slate-800"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-brand-700"
           >
             Create admin account &amp; sign in
           </button>

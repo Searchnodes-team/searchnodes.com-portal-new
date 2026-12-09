@@ -49,7 +49,7 @@ export default async function PersonalLandingPage({
             <Link
               key={role}
               href={info.href}
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-slate-300 hover:shadow"
+              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-brand-400 hover:shadow-md"
             >
               <p className="text-sm font-semibold text-slate-900">{info.label}</p>
               <p className="mt-1 text-sm text-slate-500">{info.description}</p>

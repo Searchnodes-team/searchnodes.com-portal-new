@@ -14,6 +14,7 @@ interface UserRow {
   roles: string[];
   allow_role_switch: boolean;
   sales_person_name: string | null;
+  can_view_cost_price: boolean;
   active: boolean;
   created_at: string;
   updated_at: string;
@@ -29,6 +30,7 @@ function rowToUser(row: UserRow): TeamUser {
     roles: row.roles as Role[],
     allowRoleSwitch: row.allow_role_switch,
     salesPersonName: row.sales_person_name ?? undefined,
+    canViewCostPrice: row.can_view_cost_price,
     active: row.active,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -91,6 +93,7 @@ export interface CreateUserInput {
   roles: Role[];
   allowRoleSwitch: boolean;
   salesPersonName?: string;
+  canViewCostPrice?: boolean;
 }
 
 export async function createUser(input: CreateUserInput): Promise<TeamUser> {
@@ -98,7 +101,7 @@ export async function createUser(input: CreateUserInput): Promise<TeamUser> {
   const slug = await generateUniqueSlug(input.name);
   const passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
   const rows = (await sql`
-    INSERT INTO users (slug, name, username, password_hash, roles, allow_role_switch, sales_person_name)
+    INSERT INTO users (slug, name, username, password_hash, roles, allow_role_switch, sales_person_name, can_view_cost_price)
     VALUES (
       ${slug},
       ${input.name},
@@ -106,7 +109,8 @@ export async function createUser(input: CreateUserInput): Promise<TeamUser> {
       ${passwordHash},
       ${input.roles},
       ${input.allowRoleSwitch},
-      ${input.salesPersonName ?? null}
+      ${input.salesPersonName ?? null},
+      ${input.canViewCostPrice ?? false}
     )
     RETURNING *
   `) as unknown as UserRow[];
@@ -121,6 +125,7 @@ export interface UpdateUserInput {
   roles?: Role[];
   allowRoleSwitch?: boolean;
   salesPersonName?: string | null;
+  canViewCostPrice?: boolean;
   active?: boolean;
 }
 
@@ -139,6 +144,7 @@ export async function updateUser(id: string, input: UpdateUserInput): Promise<Te
       roles = ${input.roles ?? existing.roles},
       allow_role_switch = ${input.allowRoleSwitch ?? existing.allowRoleSwitch},
       sales_person_name = ${input.salesPersonName === undefined ? existing.salesPersonName ?? null : input.salesPersonName},
+      can_view_cost_price = ${input.canViewCostPrice ?? existing.canViewCostPrice},
       active = ${input.active ?? existing.active},
       updated_at = now()
     WHERE id = ${id}

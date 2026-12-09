@@ -49,9 +49,14 @@ export async function ensureSchema(): Promise<void> {
       roles TEXT[] NOT NULL,
       allow_role_switch BOOLEAN NOT NULL DEFAULT false,
       sales_person_name TEXT,
+      can_view_cost_price BOOLEAN NOT NULL DEFAULT false,
       active BOOLEAN NOT NULL DEFAULT true,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `;
+  // The table above may already have existed (pre-dating this column) in a
+  // database that was provisioned before this feature — add it if missing
+  // rather than requiring a manual migration.
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS can_view_cost_price BOOLEAN NOT NULL DEFAULT false`;
 }
