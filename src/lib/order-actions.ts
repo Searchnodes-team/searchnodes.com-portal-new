@@ -2,8 +2,9 @@
 
 import { auth } from "@/auth";
 import { getOrders } from "@/lib/sheets";
-import { upsertOrderOverride } from "@/lib/order-overrides";
+import { upsertOrderOverride, type OrderOverrideFields } from "@/lib/order-overrides";
 import { revalidatePath } from "next/cache";
+import type { Role } from "@/lib/types";
 
 /** Every page that renders an order table/drawer, so edits show up right away. */
 function revalidateOrderPages() {
@@ -27,20 +28,58 @@ export interface ActionResult {
   error?: string;
 }
 
-/** Admin or (while in the Processor view) a processor can change an order's status. */
-export async function updateOrderStatusAction(
+export type EditableOrderField = keyof OrderOverrideFields;
+
+/**
+ * Which active role(s), besides admin (who can edit everything), can edit
+ * each field. Mirrors who owns each column in the old Processing/Control
+ * sheets: the processor enters vendor details, cost price, vendor
+ * invoice/payment and the live link; sales enters the client invoice;
+ * accountant reconciles both sides.
+ */
+const FIELD_ROLES: Partial<Record<EditableOrderField, Role[]>> = {
+  processingStatus: ["processor"],
+  invoiceToClient: ["sales", "accountant"],
+  invoiceFromVendor: ["processor", "accountant"],
+  vendorName: ["processor"],
+  vendorContact: ["processor"],
+  dealType: ["processor"],
+  costPrice: ["processor"],
+  paymentToVendor: ["processor"],
+  liveUrl: ["processor"],
+  liveDate: ["processor"],
+  writing: ["processor"],
+  processorNotes: ["processor"],
+};
+
+function canEditField(role: Role, field: EditableOrderField): boolean {
+  if (role === "admin") return true;
+  return FIELD_ROLES[field]?.includes(role) ?? false;
+}
+
+async function updateOrderFieldAction(
   orderId: string,
-  status: string
+  field: EditableOrderField,
+  value: string | number | null
 ): Promise<ActionResult> {
   try {
     const user = await requireSessionUser();
-    const canEdit = user.activeRole === "admin" || user.activeRole === "processor";
-    if (!canEdit) {
-      return { ok: false, error: "Only admin or processor can update order status." };
+    const role = user.activeRole;
+    if (!canEditField(role, field)) {
+      return { ok: false, error: "You don't have permission to edit that field." };
     }
+    // A sales account can only touch the client invoice on their own orders.
+    if (field === "invoiceToClient" && role === "sales") {
+      const orders = await getOrders();
+      const order = orders.find((o) => o.orderId === orderId);
+      if (!order || order.salesPerson !== user.salesPersonName) {
+        return { ok: false, error: "You can only edit invoices on your own orders." };
+      }
+    }
+    const patch = { [field]: value } as OrderOverrideFields;
     await upsertOrderOverride({
       orderId,
-      processingStatus: status,
+      ...patch,
       updatedBy: user.name ?? "unknown",
     });
     revalidateOrderPages();
@@ -50,39 +89,33 @@ export async function updateOrderStatusAction(
   }
 }
 
+/** Admin, or (while in the Processor view) a processor, can change an order's status. */
+export async function updateOrderStatusAction(orderId: string, status: string): Promise<ActionResult> {
+  return updateOrderFieldAction(orderId, "processingStatus", status);
+}
+
 /**
  * Admin, accountant, or the owning sales person (while in the Sales view)
- * can fill in the invoice number sent to the client or received from the
- * vendor, for one specific order.
+ * can fill in the invoice sent to the client; admin, accountant, or a
+ * processor can fill in the invoice received from the vendor.
  */
 export async function updateInvoiceAction(
   orderId: string,
   field: "invoiceToClient" | "invoiceFromVendor",
   value: string
 ): Promise<ActionResult> {
-  try {
-    const user = await requireSessionUser();
-    const role = user.activeRole;
-    const canEdit = role === "admin" || role === "accountant" || role === "sales";
-    if (!canEdit) {
-      return { ok: false, error: "Only admin, accountant, or sales can edit invoices." };
-    }
-    if (role === "sales") {
-      const orders = await getOrders();
-      const order = orders.find((o) => o.orderId === orderId);
-      if (!order || order.salesPerson !== user.salesPersonName) {
-        return { ok: false, error: "You can only edit invoices on your own orders." };
-      }
-    }
-    await upsertOrderOverride({
-      orderId,
-      invoiceToClient: field === "invoiceToClient" ? value : undefined,
-      invoiceFromVendor: field === "invoiceFromVendor" ? value : undefined,
-      updatedBy: user.name ?? "unknown",
-    });
-    revalidateOrderPages();
-    return { ok: true };
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Could not save." };
-  }
+  return updateOrderFieldAction(orderId, field, value);
+}
+
+/**
+ * The rest of the Processing sheet's columns — vendor details, cost price,
+ * vendor payment status, live link, writing status, processor notes —
+ * editable by admin or a processor, same as in the Sheet.
+ */
+export async function updateProcessorFieldAction(
+  orderId: string,
+  field: Exclude<EditableOrderField, "processingStatus" | "invoiceToClient" | "invoiceFromVendor">,
+  value: string | number
+): Promise<ActionResult> {
+  return updateOrderFieldAction(orderId, field, value);
 }

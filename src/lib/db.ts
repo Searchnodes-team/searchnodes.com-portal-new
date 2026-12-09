@@ -75,4 +75,19 @@ export async function ensureSchema(): Promise<void> {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `;
+  // Processor-owned fields, same pattern as above: added after the table
+  // already existed in production, so ADD COLUMN IF NOT EXISTS rather than a
+  // destructive migration. Covers the rest of the Processing sheet's columns
+  // (vendor details, cost price, vendor payment/invoice, live link, writing
+  // status, processor notes) so a processor can update everything here that
+  // they used to update in the Sheet.
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS vendor_name TEXT`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS vendor_contact TEXT`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS deal_type TEXT`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS cost_price NUMERIC`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS payment_to_vendor TEXT`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS live_url TEXT`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS live_date TEXT`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS writing TEXT`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS processor_notes TEXT`;
 }

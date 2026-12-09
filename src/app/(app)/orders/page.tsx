@@ -18,6 +18,7 @@ export default async function OrdersPage() {
         showInvoice
         canEditStatus
         canEditInvoice
+        canEditProcessorFields
       />
     </div>
   );

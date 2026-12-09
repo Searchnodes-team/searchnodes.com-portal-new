@@ -37,6 +37,9 @@ interface OrderTableProps {
   canEditStatus?: boolean;
   /** Admin, accountant, or a sales person (on their own orders) can fill in invoice numbers. */
   canEditInvoice?: boolean;
+  /** Admin, or processor viewing the Processor dashboard: vendor details, cost price,
+   *  vendor payment, live link, writing status, processor notes. */
+  canEditProcessorFields?: boolean;
 }
 
 export default function OrderTable({
@@ -47,6 +50,7 @@ export default function OrderTable({
   showInvoice = false,
   canEditStatus = false,
   canEditInvoice = false,
+  canEditProcessorFields = false,
 }: OrderTableProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
@@ -223,6 +227,7 @@ export default function OrderTable({
           showInvoice={showInvoice}
           canEditStatus={canEditStatus}
           canEditInvoice={canEditInvoice}
+          canEditProcessorFields={canEditProcessorFields}
           statusOptions={statusOptions}
           onSaved={(patch) => applyLocalEdit(selected.orderId, patch)}
           onClose={() => setSelectedId(null)}

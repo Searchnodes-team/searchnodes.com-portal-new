@@ -205,7 +205,14 @@ export default function ProcessorView({ orders, processors }: ProcessorViewProps
           ))}
         </div>
       ) : (
-        <OrderTable orders={filtered} role="processor" showFinancials={false} showCostPrice canEditStatus />
+        <OrderTable
+          orders={filtered}
+          role="processor"
+          showFinancials={false}
+          showCostPrice
+          canEditStatus
+          canEditProcessorFields
+        />
       )}
 
       {selected && (
@@ -214,6 +221,7 @@ export default function ProcessorView({ orders, processors }: ProcessorViewProps
           showFinancials={false}
           showCostPrice
           canEditStatus
+          canEditProcessorFields
           statusOptions={STATUS_OPTIONS}
           onSaved={(patch) => applyLocalEdit(selected.orderId, patch)}
           onClose={() => setSelectedId(null)}
