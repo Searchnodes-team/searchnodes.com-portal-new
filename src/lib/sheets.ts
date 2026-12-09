@@ -24,7 +24,19 @@ interface CacheEntry<T> {
 let ordersCache: CacheEntry<Order[]> | null = null;
 let lostLinksCache: CacheEntry<LostLink[]> | null = null;
 
+/**
+ * While the portal is being rebuilt/tested, set USE_SAMPLE_DATA=true in
+ * Vercel's env vars to force generated sample orders everywhere, even
+ * though the real Sheet credentials are configured — so the team can try
+ * out new screens and workflows without touching real client data. Unset
+ * it (or set to anything else) once ready to switch back to live data.
+ */
+function forcedSampleData(): boolean {
+  return process.env.USE_SAMPLE_DATA === "true";
+}
+
 function hasRealCredentials(): boolean {
+  if (forcedSampleData()) return false;
   return Boolean(
     process.env.SHEETS_SERVICE_ACCOUNT_EMAIL &&
       process.env.SHEETS_SERVICE_ACCOUNT_KEY &&
