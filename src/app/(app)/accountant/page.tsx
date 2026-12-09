@@ -24,6 +24,7 @@ export default async function AccountantPage() {
         showCostPrice
         showInvoice
         canEditInvoice
+        canEditPaymentStatus
       />
     </div>
   );

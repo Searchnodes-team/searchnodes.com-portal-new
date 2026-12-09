@@ -3,6 +3,7 @@
 import { auth } from "@/auth";
 import { getOrders } from "@/lib/sheets";
 import { upsertOrderOverride, type OrderOverrideFields } from "@/lib/order-overrides";
+import { createPortalOrder, nextOrderId } from "@/lib/portal-orders";
 import { revalidatePath } from "next/cache";
 import type { Role } from "@/lib/types";
 
@@ -55,7 +56,35 @@ const FIELD_ROLES: Partial<Record<EditableOrderField, Role[]>> = {
   linkStatus: ["processor"],
   lastLinkCheck: ["processor"],
   linkCheckNote: ["processor"],
+  // Sales-owned fields: a sales person can correct their own order's details
+  // after creation; sales/accountant can mark a client payment received.
+  client: ["sales"],
+  website: ["sales"],
+  linkType: ["sales"],
+  targetUrl: ["sales"],
+  anchorText: ["sales"],
+  clientArticleDetails: ["sales"],
+  salesNotes: ["sales"],
+  sellPrice: ["sales"],
+  paymentFromClient: ["sales", "accountant"],
+  clientPaidDate: ["sales", "accountant"],
 };
+
+/** Fields a sales account may only touch on orders assigned to them — every
+ *  field a sales person authors or a payment-status field they reconcile. */
+const SALES_OWNED_FIELDS: EditableOrderField[] = [
+  "client",
+  "website",
+  "linkType",
+  "targetUrl",
+  "anchorText",
+  "clientArticleDetails",
+  "salesNotes",
+  "sellPrice",
+  "invoiceToClient",
+  "paymentFromClient",
+  "clientPaidDate",
+];
 
 function canEditField(role: Role, field: EditableOrderField): boolean {
   if (role === "admin") return true;
@@ -74,12 +103,12 @@ async function updateOrderFieldAction(
     if (!canEditField(role, field)) {
       return { ok: false, error: "You don't have permission to edit that field." };
     }
-    // A sales account can only touch the client invoice on their own orders.
-    if (field === "invoiceToClient" && role === "sales") {
+    // A sales account can only touch their own fields on their own orders.
+    if (role === "sales" && SALES_OWNED_FIELDS.includes(field)) {
       const orders = await getOrders();
       const order = orders.find((o) => o.orderId === orderId);
       if (!order || order.salesPerson !== user.salesPersonName) {
-        return { ok: false, error: "You can only edit invoices on your own orders." };
+        return { ok: false, error: "You can only edit orders assigned to you." };
       }
     }
     const patch = { [field]: value, ...extraPatch } as OrderOverrideFields;
@@ -142,13 +171,104 @@ export async function updateInvoiceAction(
 
 /**
  * The rest of the Processing sheet's columns — vendor details, cost price,
- * vendor payment status, live link, writing status, processor notes —
- * editable by admin or a processor, same as in the Sheet.
+ * vendor payment status, live link, writing status, processor notes — plus
+ * the sales-owned order-detail fields, editable by admin or the owning role,
+ * same as in the Sheet.
  */
 export async function updateProcessorFieldAction(
   orderId: string,
-  field: Exclude<EditableOrderField, "processingStatus" | "invoiceToClient" | "invoiceFromVendor">,
+  field: Exclude<
+    EditableOrderField,
+    "processingStatus" | "invoiceToClient" | "invoiceFromVendor" | "paymentFromClient"
+  >,
   value: string | number
 ): Promise<ActionResult> {
   return updateOrderFieldAction(orderId, field, value);
+}
+
+/**
+ * Marking a client payment "Done" auto-stamps today's date as the client
+ * paid date (if one isn't already set) — same sequence as moving processing
+ * status to "Live" auto-filling the live date — so the pay-month cycle and
+ * the "payment received" totals line up without an extra manual step.
+ */
+export async function updatePaymentFromClientAction(
+  orderId: string,
+  status: string
+): Promise<ActionResult> {
+  let extraPatch: OrderOverrideFields | undefined;
+  if (status === "Done") {
+    const orders = await getOrders();
+    const order = orders.find((o) => o.orderId === orderId);
+    if (order && !order.clientPaidDate) {
+      extraPatch = { clientPaidDate: new Date().toISOString().slice(0, 10) };
+    }
+  }
+  return updateOrderFieldAction(orderId, "paymentFromClient", status, extraPatch);
+}
+
+export interface CreateOrderInput {
+  client: string;
+  website: string;
+  linkType: string;
+  targetUrl: string;
+  anchorText: string;
+  /** Guest post: a Google Doc link to the drafted article. Niche edit /
+   *  link insertion: the already-published page the link will be placed on. */
+  clientArticleDetails: string;
+  /** Freeform box for pasting the whole raw order / link-insertion request. */
+  salesNotes: string;
+  sellPrice: number;
+  /** Only used when an admin is creating on behalf of a sales person. */
+  salesPerson?: string;
+}
+
+/**
+ * Sales (or admin, on behalf of a sales person) creates a new order directly
+ * in the portal — order ID is generated automatically, never entered by
+ * hand. Lands in the portal_orders table (see portal-orders.ts) and merges
+ * into getOrders() output right alongside Sheet rows from then on.
+ */
+export async function createOrderAction(
+  input: CreateOrderInput
+): Promise<ActionResult & { orderId?: string }> {
+  try {
+    const user = await requireSessionUser();
+    const role = user.activeRole;
+    if (role !== "sales" && role !== "admin") {
+      return { ok: false, error: "You don't have permission to create orders." };
+    }
+    const salesPerson = role === "admin" ? input.salesPerson : user.salesPersonName;
+    if (!salesPerson) {
+      return { ok: false, error: "No sales person is set for this order." };
+    }
+    if (!input.client.trim() || !input.website.trim()) {
+      return { ok: false, error: "Client and website are required." };
+    }
+    if (!Number.isFinite(input.sellPrice) || input.sellPrice <= 0) {
+      return { ok: false, error: "Enter a valid sell price." };
+    }
+
+    const existingOrders = await getOrders();
+    const orderId = nextOrderId(existingOrders);
+
+    await createPortalOrder({
+      orderId,
+      salesPerson,
+      client: input.client.trim(),
+      website: input.website.trim(),
+      linkType: input.linkType,
+      targetUrl: input.targetUrl.trim(),
+      anchorText: input.anchorText.trim(),
+      clientArticleDetails: input.clientArticleDetails.trim(),
+      salesNotes: input.salesNotes.trim(),
+      sellPrice: input.sellPrice,
+      createdBy: user.name ?? "unknown",
+    });
+
+    revalidateOrderPages();
+    return { ok: true, orderId };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not create the order." };
+  }
 }

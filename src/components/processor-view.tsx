@@ -9,6 +9,7 @@ import {
   PAYMENT_TO_VENDOR_OPTIONS,
   WRITING_OPTIONS,
 } from "@/components/order-detail-drawer";
+import { StatsStrip, StatItem } from "@/components/stats-strip";
 import ProcessorGrid, {
   type ColumnFilterProps,
   type SortKey,
@@ -274,7 +275,11 @@ export default function ProcessorView({ orders, processors }: ProcessorViewProps
   return (
     <div>
       {/* Stats — incentive figures live on the Admin dashboard only */}
-      <StatsStrip active={totals.active} late={totals.late} cost={totals.cost} />
+      <StatsStrip>
+        <StatItem label="Active orders" value={totals.active.toLocaleString()} />
+        <StatItem label="Late, over 5 days" value={totals.late.toLocaleString()} warn={totals.late > 0} />
+        <StatItem label="Cost in this view" value={`$${totals.cost.toLocaleString()}`} />
+      </StatsStrip>
 
       {/* Toolbar */}
       <div className="mb-4 flex flex-wrap items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
@@ -415,32 +420,5 @@ function BulkSelect({
         </option>
       ))}
     </select>
-  );
-}
-
-/**
- * A single branded strip instead of three identical white cards — ties the
- * page back to the nav bar's dark ink + violet identity rather than reading
- * as a generic admin-template dashboard.
- */
-function StatsStrip({ active, late, cost }: { active: number; late: number; cost: number }) {
-  return (
-    <div className="mb-5 flex flex-col divide-y divide-white/10 overflow-hidden rounded-2xl bg-brand-ink text-white shadow-sm sm:flex-row sm:divide-x sm:divide-y-0">
-      <StatItem label="Active orders" value={active.toLocaleString()} />
-      <StatItem label="Late, over 5 days" value={late.toLocaleString()} warn={late > 0} />
-      <StatItem label="Cost in this view" value={`$${cost.toLocaleString()}`} />
-    </div>
-  );
-}
-
-function StatItem({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
-  return (
-    <div className="flex-1 px-5 py-4">
-      <div className="flex items-center gap-1.5 text-sm text-white/60">
-        {warn && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />}
-        {label}
-      </div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
-    </div>
   );
 }

@@ -93,4 +93,77 @@ export async function ensureSchema(): Promise<void> {
   await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS link_status TEXT`;
   await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS last_link_check TEXT`;
   await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS link_check_note TEXT`;
+
+  // Sales-owned fields: lets a sales person correct their own order's details
+  // after creation, and lets sales/accountant mark a client payment received
+  // (auto-stamping client_paid_date, same pattern as the Live-date auto-stamp).
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS client TEXT`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS website TEXT`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS link_type TEXT`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS target_url TEXT`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS anchor_text TEXT`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS client_article_details TEXT`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS sales_notes TEXT`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS sell_price NUMERIC`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS payment_from_client TEXT`;
+  await sql`ALTER TABLE order_overrides ADD COLUMN IF NOT EXISTS client_paid_date TEXT`;
+
+  // Orders created directly in the portal by a sales person (order ID is
+  // auto-generated), rather than imported from the CONTROL Google Sheet.
+  // Mirrors the Order shape 1:1 so getOrders() can merge these in alongside
+  // Sheet rows with no special-casing; order_overrides still layers on top
+  // of these the same way it does for Sheet-sourced orders.
+  await sql`
+    CREATE TABLE IF NOT EXISTS portal_orders (
+      order_id TEXT PRIMARY KEY,
+      order_date TEXT NOT NULL,
+      sales_person TEXT NOT NULL,
+      client TEXT NOT NULL DEFAULT '',
+      website TEXT NOT NULL DEFAULT '',
+      link_type TEXT NOT NULL DEFAULT '',
+      target_url TEXT NOT NULL DEFAULT '',
+      anchor_text TEXT NOT NULL DEFAULT '',
+      client_article_details TEXT NOT NULL DEFAULT '',
+      sell_price NUMERIC NOT NULL DEFAULT 0,
+      processor TEXT NOT NULL DEFAULT '',
+      processing_status TEXT NOT NULL DEFAULT 'Not started',
+      deal_type TEXT NOT NULL DEFAULT '',
+      vendor_name TEXT NOT NULL DEFAULT '',
+      vendor_contact TEXT NOT NULL DEFAULT '',
+      cost_price NUMERIC NOT NULL DEFAULT 0,
+      live_url TEXT NOT NULL DEFAULT '',
+      live_date TEXT,
+      processor_notes TEXT NOT NULL DEFAULT '',
+      sales_status TEXT NOT NULL DEFAULT 'New',
+      sales_notes TEXT NOT NULL DEFAULT '',
+      profit NUMERIC NOT NULL DEFAULT 0,
+      month TEXT NOT NULL DEFAULT '',
+      incentive_pkr NUMERIC NOT NULL DEFAULT 0,
+      age_days INTEGER NOT NULL DEFAULT 0,
+      last_updated TEXT NOT NULL DEFAULT '',
+      invoice_from_vendor TEXT NOT NULL DEFAULT '',
+      payment_to_vendor TEXT NOT NULL DEFAULT 'Pending',
+      payment_from_client TEXT NOT NULL DEFAULT 'Pending',
+      invoice_to_client TEXT NOT NULL DEFAULT '',
+      incentive_paid TEXT NOT NULL DEFAULT 'Not paid',
+      admin_check TEXT NOT NULL DEFAULT '',
+      admin_note TEXT NOT NULL DEFAULT '',
+      link_status TEXT NOT NULL DEFAULT '',
+      last_link_check TEXT,
+      link_check_note TEXT NOT NULL DEFAULT '',
+      writing TEXT NOT NULL DEFAULT 'Not started',
+      sales_incentive_percent NUMERIC NOT NULL DEFAULT 0,
+      sales_incentive_usd NUMERIC NOT NULL DEFAULT 0,
+      sales_incentive_status TEXT NOT NULL DEFAULT '',
+      sales_incentive_paid_pkr NUMERIC NOT NULL DEFAULT 0,
+      pkr_rate_used NUMERIC NOT NULL DEFAULT 0,
+      sales_payout_month TEXT NOT NULL DEFAULT '',
+      client_paid_date TEXT,
+      sales_month TEXT NOT NULL DEFAULT '',
+      sales_incentive_paid_flag TEXT NOT NULL DEFAULT 'Not paid',
+      processor_incentive_paid_flag TEXT NOT NULL DEFAULT 'Not paid',
+      created_by TEXT NOT NULL DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
 }

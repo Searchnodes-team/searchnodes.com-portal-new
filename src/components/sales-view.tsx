@@ -1,8 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { Order } from "@/lib/types";
-import { getOrderPayMonth, incentiveFlagEquals } from "@/lib/business-rules";
+import {
+  getCurrentPayMonth,
+  getEffectivePayMonth,
+  getPayMonthOptions,
+  incentiveFlagEquals,
+} from "@/lib/business-rules";
+import { StatsStrip, StatItem } from "@/components/stats-strip";
+import AddOrderPanel from "@/components/add-order-panel";
 import OrderTable from "@/components/order-table";
 
 interface SalesViewProps {
@@ -20,28 +28,36 @@ export default function SalesView({
   lockedSalesPerson,
   showCostPrice,
 }: SalesViewProps) {
+  const router = useRouter();
+  const currentMonthLabel = useMemo(() => getCurrentPayMonth().label, []);
+
   const [salesPerson, setSalesPerson] = useState(lockedSalesPerson ?? salesPeople[0] ?? "All");
   const [incentiveFilter, setIncentiveFilter] = useState<"All" | "Not paid" | "Paid">("All");
-  const [payMonth, setPayMonth] = useState<string>("All");
+  // Defaults to the running pay-month cycle rather than "All", per the sales
+  // team's own request — the numbers up top should read as "this month"
+  // unless someone deliberately looks back.
+  const [payMonth, setPayMonth] = useState<string>(currentMonthLabel);
+  const [showAddOrder, setShowAddOrder] = useState(false);
+  const [justCreated, setJustCreated] = useState<string | null>(null);
 
   const personOrders = useMemo(
     () => orders.filter((o) => salesPerson === "All" || o.salesPerson === salesPerson),
     [orders, salesPerson]
   );
 
-  const payMonthOptions = useMemo(() => {
-    const labels = new Set<string>();
-    personOrders.forEach((o) => {
-      const pm = getOrderPayMonth(o, "sales");
-      if (pm) labels.add(pm.label);
-    });
-    return ["All", ...Array.from(labels)];
-  }, [personOrders]);
+  // Same auto-rolling pay-month logic as the Processor dashboard: always
+  // includes the cycle in progress right now (even with zero orders in it
+  // yet), and an order that didn't get paid before its cycle closed rolls
+  // forward into the current open one automatically.
+  const payMonthOptions = useMemo(
+    () => getPayMonthOptions(personOrders, "sales"),
+    [personOrders]
+  );
 
   const filtered = useMemo(() => {
     return personOrders.filter((o) => {
       if (payMonth !== "All") {
-        const pm = getOrderPayMonth(o, "sales");
+        const pm = getEffectivePayMonth(o, "sales");
         if (!pm || pm.label !== payMonth) return false;
       }
       if (incentiveFilter !== "All") {
@@ -55,23 +71,47 @@ export default function SalesView({
     return filtered.reduce(
       (acc, o) => {
         acc.sell += o.sellPrice;
-        acc.cost += o.costPrice;
-        acc.profit += o.profit;
-        acc.incentiveUsd += o.salesIncentiveUsd;
+        const paid = o.paymentFromClient === "Done";
+        if (paid) acc.received += o.sellPrice;
+        else acc.pending += o.sellPrice;
+        // Incentive only counts once the client has actually paid — it's
+        // earned on the sale, but not "real" until the money is in.
+        if (paid) acc.incentiveUsd += o.salesIncentiveUsd;
         return acc;
       },
-      { sell: 0, cost: 0, profit: 0, incentiveUsd: 0 }
+      { sell: 0, pending: 0, received: 0, incentiveUsd: 0 }
     );
   }, [filtered]);
 
+  function handleOrderCreated(orderId: string) {
+    setShowAddOrder(false);
+    setJustCreated(orderId);
+    router.refresh();
+    setTimeout(() => setJustCreated(null), 6000);
+  }
+
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <StatsStrip>
+        <StatItem label="Sell total this month" value={`$${totals.sell.toLocaleString()}`} />
+        <StatItem label="Pending from client" value={`$${totals.pending.toLocaleString()}`} warn={totals.pending > 0} />
+        <StatItem label="Payment received" value={`$${totals.received.toLocaleString()}`} />
+        <StatItem label="Incentive (paid orders only)" value={`$${totals.incentiveUsd.toLocaleString()}`} />
+      </StatsStrip>
+
+      {justCreated && (
+        <div className="mb-4 flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+          Order <span className="font-semibold">{justCreated}</span> created.
+        </div>
+      )}
+
+      <div className="mb-4 flex flex-wrap items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
         {!lockedSalesPerson && (
           <select
             value={salesPerson}
             onChange={(e) => setSalesPerson(e.target.value)}
-            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+            className="rounded-full border border-slate-200 bg-slate-50 px-4 py-1.5 text-sm transition hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:outline-none"
           >
             <option value="All">All sales people</option>
             {salesPeople.map((s) => (
@@ -84,30 +124,32 @@ export default function SalesView({
         <select
           value={payMonth}
           onChange={(e) => setPayMonth(e.target.value)}
-          className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+          className="rounded-full border border-slate-200 bg-slate-50 px-4 py-1.5 text-sm transition hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:outline-none"
         >
-          {payMonthOptions.map((m) => (
-            <option key={m} value={m}>
-              {m === "All" ? "All pay months" : m}
+          <option value="All">All pay months</option>
+          {payMonthOptions.map((pm) => (
+            <option key={`${pm.endYear}-${pm.endMonth}`} value={pm.label}>
+              {pm.label === currentMonthLabel ? `${pm.label} (current)` : pm.label}
             </option>
           ))}
         </select>
         <select
           value={incentiveFilter}
           onChange={(e) => setIncentiveFilter(e.target.value as typeof incentiveFilter)}
-          className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+          className="rounded-full border border-slate-200 bg-slate-50 px-4 py-1.5 text-sm transition hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:outline-none"
         >
           <option value="All">All incentive statuses</option>
           <option value="Not paid">Incentive: Not paid</option>
           <option value="Paid">Incentive: Paid</option>
         </select>
-      </div>
-
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <TotalCard label="Sell total" value={`$${totals.sell.toLocaleString()}`} />
-        {showCostPrice && <TotalCard label="Cost total" value={`$${totals.cost.toLocaleString()}`} />}
-        <TotalCard label="Profit" value={`$${totals.profit.toLocaleString()}`} />
-        <TotalCard label="Incentive (USD)" value={`$${totals.incentiveUsd.toLocaleString()}`} />
+        <button
+          type="button"
+          onClick={() => setShowAddOrder(true)}
+          className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-brand-700"
+        >
+          <span className="text-base leading-none">+</span>
+          Add order
+        </button>
       </div>
 
       <OrderTable
@@ -117,16 +159,17 @@ export default function SalesView({
         showCostPrice={showCostPrice}
         showInvoice
         canEditInvoice
+        canEditSalesFields
+        canEditPaymentStatus
       />
-    </div>
-  );
-}
 
-function TotalCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
-      <div className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</div>
-      <div className="mt-1 text-lg font-semibold text-slate-900">{value}</div>
+      {showAddOrder && (
+        <AddOrderPanel
+          salesPeople={lockedSalesPerson ? undefined : salesPeople}
+          onClose={() => setShowAddOrder(false)}
+          onCreated={handleOrderCreated}
+        />
+      )}
     </div>
   );
 }

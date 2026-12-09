@@ -10,13 +10,16 @@ import {
   updateInvoiceAction,
   updateProcessorFieldAction,
   updateLinkStatusAction,
+  updatePaymentFromClientAction,
   type EditableOrderField,
 } from "@/lib/order-actions";
 
 export const DEAL_TYPE_OPTIONS = ["Direct deal", "Via vendor", "Linkvista"];
 export const PAYMENT_TO_VENDOR_OPTIONS = ["Pending", "Advance requested", "Done"];
+export const PAYMENT_FROM_CLIENT_OPTIONS = ["Pending", "Advance requested", "Done"];
 export const WRITING_OPTIONS = ["Not started", "In progress", "Done"];
 export const LINK_STATUS_OPTIONS = ["OK", "REMOVED", "CHANGED", "PAGE DOWN"];
+export const LINK_TYPE_OPTIONS = ["Guest post", "Niche edit"];
 
 function Field({ label, value }: { label: string; value: ReactNode }) {
   return (
@@ -44,6 +47,8 @@ export default function OrderDetailDrawer({
   canEditStatus = false,
   canEditInvoice = false,
   canEditProcessorFields = false,
+  canEditSalesFields = false,
+  canEditPaymentStatus = false,
   statusOptions = [],
   onSaved,
   onClose,
@@ -57,6 +62,12 @@ export default function OrderDetailDrawer({
   /** Admin, or a processor on the Processor dashboard: vendor details, cost price,
    *  vendor payment, live link, writing status, processor notes. */
   canEditProcessorFields?: boolean;
+  /** Admin, or a sales person on their own order: client, website, deal type,
+   *  target URL, anchor text, article/details, sell price. */
+  canEditSalesFields?: boolean;
+  /** Admin, accountant, or a sales person on their own order: payment from
+   *  client and the date it was paid. */
+  canEditPaymentStatus?: boolean;
   statusOptions?: string[];
   onSaved?: (patch: Partial<Order>) => void;
   onClose: () => void;
@@ -88,11 +99,47 @@ export default function OrderDetailDrawer({
               <Badge>{order.processingStatus}</Badge>
             )}
           </EditableDt>
-          <Field label="Client" value={order.client} />
-          <Field label="Website" value={order.website} />
+          <EditableDt label="Client">
+            {canEditSalesFields ? (
+              <TextEditor
+                orderId={order.orderId}
+                field="client"
+                value={order.client}
+                placeholder="Client name"
+                onSaved={(v) => onSaved?.({ client: v })}
+              />
+            ) : (
+              order.client || "-"
+            )}
+          </EditableDt>
+          <EditableDt label="Website">
+            {canEditSalesFields ? (
+              <TextEditor
+                orderId={order.orderId}
+                field="website"
+                value={order.website}
+                placeholder="Publishing site"
+                onSaved={(v) => onSaved?.({ website: v })}
+              />
+            ) : (
+              order.website || "-"
+            )}
+          </EditableDt>
           <Field label="Sales person" value={order.salesPerson} />
           <Field label="Processor" value={order.processor} />
-          <Field label="Link type" value={order.linkType} />
+          <EditableDt label="Link type">
+            {canEditSalesFields ? (
+              <SelectEditor
+                orderId={order.orderId}
+                field="linkType"
+                value={order.linkType}
+                options={LINK_TYPE_OPTIONS}
+                onSaved={(v) => onSaved?.({ linkType: v })}
+              />
+            ) : (
+              order.linkType || "-"
+            )}
+          </EditableDt>
           <EditableDt label="Deal type">
             {canEditProcessorFields ? (
               <SelectEditor
@@ -106,9 +153,47 @@ export default function OrderDetailDrawer({
               order.dealType || "-"
             )}
           </EditableDt>
-          <Field label="Target URL" value={order.targetUrl} />
-          <Field label="Anchor text" value={order.anchorText} />
-          {showFinancials && <Field label="Sell price" value={`$${order.sellPrice}`} />}
+          <EditableDt label="Target URL">
+            {canEditSalesFields ? (
+              <TextEditor
+                orderId={order.orderId}
+                field="targetUrl"
+                value={order.targetUrl}
+                placeholder="https://…"
+                onSaved={(v) => onSaved?.({ targetUrl: v })}
+              />
+            ) : (
+              order.targetUrl || "-"
+            )}
+          </EditableDt>
+          <EditableDt label="Anchor text">
+            {canEditSalesFields ? (
+              <TextEditor
+                orderId={order.orderId}
+                field="anchorText"
+                value={order.anchorText}
+                placeholder="Anchor text"
+                onSaved={(v) => onSaved?.({ anchorText: v })}
+              />
+            ) : (
+              order.anchorText || "-"
+            )}
+          </EditableDt>
+          {showFinancials && (
+            <EditableDt label="Sell price">
+              {canEditSalesFields ? (
+                <NumberEditor
+                  orderId={order.orderId}
+                  field="sellPrice"
+                  value={order.sellPrice}
+                  prefix="$"
+                  onSaved={(v) => onSaved?.({ sellPrice: v })}
+                />
+              ) : (
+                `$${order.sellPrice}`
+              )}
+            </EditableDt>
+          )}
           {showCostPrice && (
             <EditableDt label="Cost price">
               {canEditProcessorFields ? (
@@ -177,7 +262,29 @@ export default function OrderDetailDrawer({
             )}
           </EditableDt>
           <Field label="Sales status" value={<Badge>{order.salesStatus}</Badge>} />
-          <Field label="Payment from client" value={<Badge>{order.paymentFromClient}</Badge>} />
+          <EditableDt label="Payment from client">
+            {canEditPaymentStatus ? (
+              <PaymentFromClientEditor
+                orderId={order.orderId}
+                value={order.paymentFromClient}
+                onSaved={(status, extra) => onSaved?.({ paymentFromClient: status, ...extra })}
+              />
+            ) : (
+              <Badge>{order.paymentFromClient}</Badge>
+            )}
+          </EditableDt>
+          <EditableDt label="Client paid date">
+            {canEditPaymentStatus ? (
+              <DateEditor
+                orderId={order.orderId}
+                field="clientPaidDate"
+                value={order.clientPaidDate}
+                onSaved={(v) => onSaved?.({ clientPaidDate: v })}
+              />
+            ) : (
+              formatDisplayDate(order.clientPaidDate)
+            )}
+          </EditableDt>
           <EditableDt label="Payment to vendor">
             {canEditProcessorFields ? (
               <SelectEditor
@@ -276,22 +383,44 @@ export default function OrderDetailDrawer({
               )
             )}
           </div>
-          {order.salesNotes && (
-            <div>
-              <div className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                Sales notes
-              </div>
-              <p className="mt-0.5 text-sm text-slate-700">{order.salesNotes}</p>
+          <div>
+            <div className="text-xs font-medium uppercase tracking-wide text-slate-400">
+              Details (sales notes)
             </div>
-          )}
-          {order.clientArticleDetails && (
-            <div>
-              <div className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                Client article / details
-              </div>
-              <p className="mt-0.5 text-sm text-slate-700">{order.clientArticleDetails}</p>
+            {canEditSalesFields ? (
+              <TextAreaEditor
+                orderId={order.orderId}
+                field="salesNotes"
+                value={order.salesNotes}
+                placeholder="Paste the whole request here…"
+                onSaved={(v) => onSaved?.({ salesNotes: v })}
+              />
+            ) : (
+              order.salesNotes && <p className="mt-0.5 text-sm text-slate-700">{order.salesNotes}</p>
+            )}
+          </div>
+          <div>
+            <div className="text-xs font-medium uppercase tracking-wide text-slate-400">
+              {order.linkType === "Niche edit" ? "Source page" : "Client article (Google Doc link)"}
             </div>
-          )}
+            {canEditSalesFields ? (
+              <TextEditor
+                orderId={order.orderId}
+                field="clientArticleDetails"
+                value={order.clientArticleDetails}
+                placeholder={
+                  order.linkType === "Niche edit"
+                    ? "https://vendor-site.com/existing-page"
+                    : "https://docs.google.com/document/…"
+                }
+                onSaved={(v) => onSaved?.({ clientArticleDetails: v })}
+              />
+            ) : (
+              order.clientArticleDetails && (
+                <p className="mt-0.5 break-all text-sm text-slate-700">{order.clientArticleDetails}</p>
+              )
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -419,6 +548,52 @@ export function LinkStatusEditor({
   );
 }
 
+/**
+ * Marking this "Done" auto-stamps today's date as the client paid date (if
+ * one isn't already set), the same way moving processing status to "Live"
+ * auto-fills the live date.
+ */
+export function PaymentFromClientEditor({
+  orderId,
+  value,
+  onSaved,
+}: {
+  orderId: string;
+  value: string;
+  onSaved: (status: string, extra?: Partial<Order>) => void;
+}) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  function handleChange(next: string) {
+    setError(null);
+    startTransition(async () => {
+      const res = await updatePaymentFromClientAction(orderId, next);
+      if (res.ok) onSaved(next, res.extra as Partial<Order> | undefined);
+      else setError(res.error ?? "Could not save.");
+    });
+  }
+
+  return (
+    <div className="relative">
+      <select
+        value={value}
+        disabled={pending}
+        onChange={(e) => handleChange(e.target.value)}
+        className={clsx("w-full rounded-md border border-slate-300 px-2 py-1 text-sm", pending && "opacity-60")}
+      >
+        {!PAYMENT_FROM_CLIENT_OPTIONS.includes(value) && <option value={value}>{value || "-"}</option>}
+        {PAYMENT_FROM_CLIENT_OPTIONS.map((s) => (
+          <option key={s} value={s}>
+            {s}
+          </option>
+        ))}
+      </select>
+      <SaveStatus pending={pending} error={error} />
+    </div>
+  );
+}
+
 export function InvoiceEditor({
   orderId,
   field,
@@ -474,7 +649,7 @@ export function InvoiceEditor({
 
 export type ProcessorField = Exclude<
   EditableOrderField,
-  "processingStatus" | "invoiceToClient" | "invoiceFromVendor"
+  "processingStatus" | "invoiceToClient" | "invoiceFromVendor" | "paymentFromClient"
 >;
 
 export function TextEditor({

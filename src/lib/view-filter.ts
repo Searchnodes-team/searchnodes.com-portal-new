@@ -31,10 +31,15 @@ export function stripOrderForRole(order: Order, role: Role, options: StripOption
       processorIncentivePaidFlag: "",
     };
   }
-  if (role === "sales" && !options.canViewCostPrice) {
-    // Sales sees sell price (and profit) by default, but cost price is hidden
-    // per sales person unless an admin has specifically turned it on for them.
-    return { ...order, costPrice: 0 };
+  if (role === "sales") {
+    // Sales never sees profit (that's a margin figure, an admin-only
+    // concern) or cost price, unless an admin has specifically turned cost
+    // price on for this person.
+    return {
+      ...order,
+      profit: 0,
+      costPrice: options.canViewCostPrice ? order.costPrice : 0,
+    };
   }
   // admin and accountant always see full pricing.
   return order;

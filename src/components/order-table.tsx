@@ -40,6 +40,12 @@ interface OrderTableProps {
   /** Admin, or processor viewing the Processor dashboard: vendor details, cost price,
    *  vendor payment, live link, writing status, processor notes. */
   canEditProcessorFields?: boolean;
+  /** Admin, or a sales person on their own order: client, website, deal type,
+   *  target URL, anchor text, article/details, sell price. */
+  canEditSalesFields?: boolean;
+  /** Admin, accountant, or a sales person on their own order: payment from
+   *  client and the date it was paid. */
+  canEditPaymentStatus?: boolean;
 }
 
 export default function OrderTable({
@@ -51,6 +57,8 @@ export default function OrderTable({
   canEditStatus = false,
   canEditInvoice = false,
   canEditProcessorFields = false,
+  canEditSalesFields = false,
+  canEditPaymentStatus = false,
 }: OrderTableProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
@@ -228,6 +236,8 @@ export default function OrderTable({
           canEditStatus={canEditStatus}
           canEditInvoice={canEditInvoice}
           canEditProcessorFields={canEditProcessorFields}
+          canEditSalesFields={canEditSalesFields}
+          canEditPaymentStatus={canEditPaymentStatus}
           statusOptions={statusOptions}
           onSaved={(patch) => applyLocalEdit(selected.orderId, patch)}
           onClose={() => setSelectedId(null)}

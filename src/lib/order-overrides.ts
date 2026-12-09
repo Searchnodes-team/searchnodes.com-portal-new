@@ -12,7 +12,9 @@ import type { Order } from "./types";
  * This is deliberately the ONLY write path for order data in the portal.
  * As more fields grow overrides over time, this table becomes the portal's
  * own source of truth and the Sheet import becomes a one-time/background
- * seed rather than the live system of record.
+ * seed rather than the live system of record. It also layers on top of
+ * orders created directly in the portal (see portal-orders.ts) the same
+ * way it does on top of Sheet-sourced ones.
  */
 
 /** Fields an override can carry, one key per order_overrides column (camelCase). */
@@ -35,6 +37,22 @@ export interface OrderOverrideFields {
   /** ISO date of the last time the link was checked, manually or automatically. */
   lastLinkCheck?: string | null;
   linkCheckNote?: string | null;
+  // Sales-owned fields — lets a sales person correct their own order's
+  // details after creation, and lets sales/accountant mark a client payment
+  // received.
+  client?: string | null;
+  website?: string | null;
+  linkType?: string | null;
+  targetUrl?: string | null;
+  anchorText?: string | null;
+  clientArticleDetails?: string | null;
+  salesNotes?: string | null;
+  sellPrice?: number | null;
+  /** Pending / Advance requested / Done. Setting this to "Done" auto-stamps
+   *  clientPaidDate (see updatePaymentFromClientAction), same pattern as
+   *  moving processingStatus to "Live" auto-stamps liveDate. */
+  paymentFromClient?: string | null;
+  clientPaidDate?: string | null;
 }
 
 export interface OrderOverride extends OrderOverrideFields {
@@ -60,6 +78,16 @@ interface OverrideRow {
   link_status: string | null;
   last_link_check: string | null;
   link_check_note: string | null;
+  client: string | null;
+  website: string | null;
+  link_type: string | null;
+  target_url: string | null;
+  anchor_text: string | null;
+  client_article_details: string | null;
+  sales_notes: string | null;
+  sell_price: string | null;
+  payment_from_client: string | null;
+  client_paid_date: string | null;
   updated_by: string | null;
   updated_at: string;
 }
@@ -82,6 +110,16 @@ function rowToOverride(r: OverrideRow): OrderOverride {
     linkStatus: r.link_status,
     lastLinkCheck: r.last_link_check,
     linkCheckNote: r.link_check_note,
+    client: r.client,
+    website: r.website,
+    linkType: r.link_type,
+    targetUrl: r.target_url,
+    anchorText: r.anchor_text,
+    clientArticleDetails: r.client_article_details,
+    salesNotes: r.sales_notes,
+    sellPrice: r.sell_price !== null && r.sell_price !== undefined ? Number(r.sell_price) : null,
+    paymentFromClient: r.payment_from_client,
+    clientPaidDate: r.client_paid_date,
     updatedBy: r.updated_by,
     updatedAt: r.updated_at,
   };
@@ -105,7 +143,7 @@ export async function getAllOverrides(): Promise<Record<string, OrderOverride>> 
   }
 }
 
-/** Merges saved overrides on top of the Sheet-sourced orders. */
+/** Merges saved overrides on top of the Sheet-sourced (or portal-created) orders. */
 export function applyOverrides(
   orders: Order[],
   overrides: Record<string, OrderOverride>
@@ -131,6 +169,16 @@ export function applyOverrides(
       linkStatus: ov.linkStatus ?? o.linkStatus,
       lastLinkCheck: ov.lastLinkCheck ?? o.lastLinkCheck,
       linkCheckNote: ov.linkCheckNote ?? o.linkCheckNote,
+      client: ov.client ?? o.client,
+      website: ov.website ?? o.website,
+      linkType: ov.linkType ?? o.linkType,
+      targetUrl: ov.targetUrl ?? o.targetUrl,
+      anchorText: ov.anchorText ?? o.anchorText,
+      clientArticleDetails: ov.clientArticleDetails ?? o.clientArticleDetails,
+      salesNotes: ov.salesNotes ?? o.salesNotes,
+      sellPrice: ov.sellPrice ?? o.sellPrice,
+      paymentFromClient: ov.paymentFromClient ?? o.paymentFromClient,
+      clientPaidDate: ov.clientPaidDate ?? o.clientPaidDate,
     };
   });
 }
@@ -156,6 +204,16 @@ const COLUMN_MAP: Record<keyof OrderOverrideFields, string> = {
   linkStatus: "link_status",
   lastLinkCheck: "last_link_check",
   linkCheckNote: "link_check_note",
+  client: "client",
+  website: "website",
+  linkType: "link_type",
+  targetUrl: "target_url",
+  anchorText: "anchor_text",
+  clientArticleDetails: "client_article_details",
+  salesNotes: "sales_notes",
+  sellPrice: "sell_price",
+  paymentFromClient: "payment_from_client",
+  clientPaidDate: "client_paid_date",
 };
 
 /** Saves one or more fields for an order. Only the fields passed are changed. */
@@ -181,6 +239,9 @@ export async function upsertOrderOverride(input: UpsertOverrideInput): Promise<v
       vendor_name, vendor_contact, deal_type, cost_price, payment_to_vendor,
       live_url, live_date, writing, processor_notes,
       link_status, last_link_check, link_check_note,
+      client, website, link_type, target_url, anchor_text,
+      client_article_details, sales_notes, sell_price,
+      payment_from_client, client_paid_date,
       updated_by, updated_at
     )
     VALUES (
@@ -188,6 +249,9 @@ export async function upsertOrderOverride(input: UpsertOverrideInput): Promise<v
       ${merged.vendor_name}, ${merged.vendor_contact}, ${merged.deal_type}, ${merged.cost_price}, ${merged.payment_to_vendor},
       ${merged.live_url}, ${merged.live_date}, ${merged.writing}, ${merged.processor_notes},
       ${merged.link_status}, ${merged.last_link_check}, ${merged.link_check_note},
+      ${merged.client}, ${merged.website}, ${merged.link_type}, ${merged.target_url}, ${merged.anchor_text},
+      ${merged.client_article_details}, ${merged.sales_notes}, ${merged.sell_price},
+      ${merged.payment_from_client}, ${merged.client_paid_date},
       ${updatedBy}, now()
     )
     ON CONFLICT (order_id) DO UPDATE SET
@@ -206,6 +270,16 @@ export async function upsertOrderOverride(input: UpsertOverrideInput): Promise<v
       link_status = EXCLUDED.link_status,
       last_link_check = EXCLUDED.last_link_check,
       link_check_note = EXCLUDED.link_check_note,
+      client = EXCLUDED.client,
+      website = EXCLUDED.website,
+      link_type = EXCLUDED.link_type,
+      target_url = EXCLUDED.target_url,
+      anchor_text = EXCLUDED.anchor_text,
+      client_article_details = EXCLUDED.client_article_details,
+      sales_notes = EXCLUDED.sales_notes,
+      sell_price = EXCLUDED.sell_price,
+      payment_from_client = EXCLUDED.payment_from_client,
+      client_paid_date = EXCLUDED.client_paid_date,
       updated_by = EXCLUDED.updated_by,
       updated_at = EXCLUDED.updated_at
   `;
