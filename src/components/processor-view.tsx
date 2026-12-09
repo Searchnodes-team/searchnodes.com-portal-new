@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import clsx from "clsx";
 import type { Order } from "@/lib/types";
 import { getEffectivePayMonth, getPayMonthOptions, isLate, isOrderFinished } from "@/lib/business-rules";
 import { updateOrderStatusAction, updateProcessorFieldAction } from "@/lib/order-actions";
@@ -274,23 +273,14 @@ export default function ProcessorView({ orders, processors }: ProcessorViewProps
 
   return (
     <div>
-      {/* Stat tiles — incentive figures live on the Admin dashboard only */}
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <TotalCard label="Active orders" value={totals.active.toLocaleString()} accent="indigo" />
-        <TotalCard
-          label="Late (>5d)"
-          value={totals.late.toLocaleString()}
-          tone={totals.late > 0 ? "danger" : "default"}
-          accent="rose"
-        />
-        <TotalCard label="Cost total" value={`$${totals.cost.toLocaleString()}`} accent="emerald" />
-      </div>
+      {/* Stats — incentive figures live on the Admin dashboard only */}
+      <StatsStrip active={totals.active} late={totals.late} cost={totals.cost} />
 
       {/* Toolbar */}
-      <div className="mb-4 flex flex-wrap items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+      <div className="mb-4 flex flex-wrap items-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
         <div className="relative">
           <svg
-            className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
             viewBox="0 0 20 20"
             fill="none"
           >
@@ -301,14 +291,14 @@ export default function ProcessorView({ orders, processors }: ProcessorViewProps
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search order, site, vendor…"
-            className="w-64 rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-sm transition focus:border-brand-ink focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-ink/10"
+            className="w-64 rounded-full border border-slate-200 bg-slate-50 py-1.5 pl-9 pr-4 text-sm transition focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100"
           />
         </div>
         {processors.length > 1 && (
           <select
             value={processor}
             onChange={(e) => setProcessor(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm transition hover:border-slate-300 focus:border-brand-ink focus:bg-white focus:outline-none"
+            className="rounded-full border border-slate-200 bg-slate-50 px-4 py-1.5 text-sm transition hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:outline-none"
           >
             <option value="All">All processors</option>
             {processors.map((p) => (
@@ -321,7 +311,7 @@ export default function ProcessorView({ orders, processors }: ProcessorViewProps
         <select
           value={effectivePayMonth}
           onChange={(e) => setPayMonth(e.target.value)}
-          className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm transition hover:border-slate-300 focus:border-brand-ink focus:bg-white focus:outline-none"
+          className="rounded-full border border-slate-200 bg-slate-50 px-4 py-1.5 text-sm transition hover:border-slate-300 focus:border-brand-500 focus:bg-white focus:outline-none"
         >
           <option value="All">All pay months</option>
           {payMonthOptions.map((pm) => (
@@ -330,18 +320,18 @@ export default function ProcessorView({ orders, processors }: ProcessorViewProps
             </option>
           ))}
         </select>
-        <span className="hidden text-xs text-slate-400 sm:inline">
-          Click a row to edit it. Click a column heading to sort, or use the ▾ to filter — like in Sheets.
+        <span className="hidden text-xs text-slate-400 lg:inline">
+          Click a row to edit it. Click a heading to sort, or use the ▾ to filter — like in Sheets.
         </span>
-        <span className="ml-auto whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-500">
+        <span className="ml-auto whitespace-nowrap rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
           {sorted.length} orders
         </span>
       </div>
 
       {/* Bulk action bar — only shown once something is selected */}
       {visibleSelected.size > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-brand-ink/20 bg-brand-ink/5 px-3 py-2 text-sm">
-          <span className="font-medium text-slate-700">{visibleSelected.size} selected</span>
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-brand-100 bg-brand-50 px-3 py-2 text-sm">
+          <span className="font-medium text-brand-700">{visibleSelected.size} selected</span>
           <BulkSelect
             label="Set status"
             options={STATUS_OPTIONS}
@@ -414,7 +404,7 @@ function BulkSelect({
         if (e.target.value) onPick(e.target.value);
         e.target.value = "";
       }}
-      className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm disabled:opacity-50"
+      className="rounded-full border border-slate-300 bg-white px-3 py-1 text-sm disabled:opacity-50"
     >
       <option value="" disabled>
         {label}…
@@ -428,40 +418,29 @@ function BulkSelect({
   );
 }
 
-const ACCENT_BORDER: Record<"indigo" | "rose" | "emerald", string> = {
-  indigo: "before:bg-indigo-500",
-  rose: "before:bg-rose-500",
-  emerald: "before:bg-emerald-500",
-};
-
-function TotalCard({
-  label,
-  value,
-  tone = "default",
-  accent = "indigo",
-}: {
-  label: string;
-  value: string;
-  tone?: "default" | "danger";
-  accent?: "indigo" | "rose" | "emerald";
-}) {
+/**
+ * A single branded strip instead of three identical white cards — ties the
+ * page back to the nav bar's dark ink + violet identity rather than reading
+ * as a generic admin-template dashboard.
+ */
+function StatsStrip({ active, late, cost }: { active: number; late: number; cost: number }) {
   return (
-    <div
-      className={clsx(
-        "relative overflow-hidden rounded-xl border border-slate-200 bg-white p-4 shadow-sm",
-        "before:absolute before:inset-y-0 before:left-0 before:w-1",
-        ACCENT_BORDER[accent]
-      )}
-    >
-      <div className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</div>
-      <div
-        className={clsx(
-          "mt-1 text-xl font-semibold",
-          tone === "danger" ? "text-red-600" : "text-slate-900"
-        )}
-      >
-        {value}
+    <div className="mb-5 flex flex-col divide-y divide-white/10 overflow-hidden rounded-2xl bg-brand-ink text-white shadow-sm sm:flex-row sm:divide-x sm:divide-y-0">
+      <StatItem label="Active orders" value={active.toLocaleString()} />
+      <StatItem label="Late, over 5 days" value={late.toLocaleString()} warn={late > 0} />
+      <StatItem label="Cost in this view" value={`$${cost.toLocaleString()}`} />
+    </div>
+  );
+}
+
+function StatItem({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
+  return (
+    <div className="flex-1 px-5 py-4">
+      <div className="flex items-center gap-1.5 text-sm text-white/60">
+        {warn && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />}
+        {label}
       </div>
+      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
     </div>
   );
 }
