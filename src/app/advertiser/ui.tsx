@@ -106,6 +106,73 @@ export function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
+/** The dark "Welcome back" banner at the top of every dashboard-style page,
+ *  with a row of stat tiles and up to two action buttons. */
+export function WelcomeBanner({
+  title,
+  subtitle,
+  stats,
+  primary,
+  secondary,
+}: {
+  title: string;
+  subtitle: string;
+  stats: { value: string; label: string }[];
+  primary?: ReactNode;
+  secondary?: ReactNode;
+}) {
+  return (
+    <Card className="overflow-hidden">
+      <div className="flex flex-wrap items-start justify-between gap-4 p-6 pb-5">
+        <div>
+          <h1 className="font-heading text-xl font-extrabold sm:text-2xl">{title}</h1>
+          <p className="mt-1 text-sm text-white/50">{subtitle}</p>
+        </div>
+        {(primary || secondary) && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {secondary}
+            {primary}
+          </div>
+        )}
+      </div>
+      <div className="grid grid-cols-2 gap-4 border-t border-white/10 bg-black/15 px-6 py-5 sm:grid-cols-4">
+        {stats.map((s) => (
+          <Stat key={s.label} value={s.value} label={s.label} />
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+/** One of the clickable category tiles in a "Place a New Order" style grid. */
+export function ServiceTile({
+  icon,
+  title,
+  description,
+  href,
+}: {
+  icon: ReactNode;
+  title: string;
+  description: string;
+  href: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="group rounded-xl border border-brand-card-border bg-brand-card p-4 transition hover:border-gold-400/40 hover:bg-white/[0.04]"
+    >
+      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gold-400/10 text-gold-400">
+        {icon}
+      </div>
+      <div className="font-heading mt-3 text-sm font-bold text-white">{title}</div>
+      <p className="mt-1 text-xs text-white/50">{description}</p>
+      <span className="mt-3 inline-block text-xs font-medium text-gold-400 opacity-0 transition group-hover:opacity-100">
+        Get started →
+      </span>
+    </Link>
+  );
+}
+
 export function Field({
   label,
   required,

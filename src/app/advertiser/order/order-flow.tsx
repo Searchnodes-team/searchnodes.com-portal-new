@@ -116,11 +116,9 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-12">
-      <div className="mb-8 flex items-center justify-between">
-        <a href="/advertiser" className="font-heading text-lg font-extrabold tracking-tight">
-          Search<span className="sn-wordmark-accent">Nodes</span>
-        </a>
+    <div>
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="font-heading text-xl font-extrabold">Place a New Order</h1>
         <Pill>Step {step} of 3</Pill>
       </div>
 
