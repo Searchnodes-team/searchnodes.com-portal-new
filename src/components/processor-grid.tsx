@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Order } from "@/lib/types";
 import { AgeBadge } from "@/components/badge";
 import { formatDisplayDate, getOrderWarnings, isAdvanceRequested, isLate } from "@/lib/business-rules";
@@ -112,12 +112,14 @@ export default function ProcessorGrid({
   onToggleSelectAll: () => void;
 }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const expandedOrder = expandedId ? orders.find((o) => o.orderId === expandedId) ?? null : null;
 
   function toggleExpanded(orderId: string) {
     setExpandedId((prev) => (prev === orderId ? null : orderId));
   }
 
   return (
+    <>
     <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
       <table className="min-w-full divide-y divide-slate-200 text-sm">
         <thead className="sticky top-0 z-20 bg-slate-50">
@@ -183,9 +185,9 @@ export default function ProcessorGrid({
             const checked = selectedIds.has(o.orderId);
             const expanded = expandedId === o.orderId;
             return (
-              <Fragment key={o.orderId}>
-                <tr
-                  onClick={() => toggleExpanded(o.orderId)}
+              <tr
+                key={o.orderId}
+                onClick={() => toggleExpanded(o.orderId)}
                   className={clsx(
                     "cursor-pointer",
                     rowTint === "bg-white" ? "hover:bg-slate-50" : rowTint,
@@ -262,160 +264,6 @@ export default function ProcessorGrid({
                     {o.processorNotes || <Muted />}
                   </td>
                 </tr>
-                {expanded && (
-                  <tr className="bg-indigo-50/30">
-                    <td colSpan={TOTAL_COLS} className="px-4 py-4">
-                      <div
-                        className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <div className="mb-3 flex items-center justify-between">
-                          <h3 className="text-sm font-semibold text-slate-800">
-                            Editing {o.orderId} — {o.website}
-                          </h3>
-                          <button
-                            type="button"
-                            onClick={() => setExpandedId(null)}
-                            className="text-slate-400 hover:text-slate-600"
-                          >
-                            ✕ Close
-                          </button>
-                        </div>
-
-                        <div className="mb-4 grid grid-cols-1 gap-3 rounded-md bg-slate-50 p-3 text-sm sm:grid-cols-2">
-                          <div>
-                            <div className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                              Target URL
-                            </div>
-                            <div className="mt-0.5 break-all text-slate-700">{o.targetUrl || "-"}</div>
-                          </div>
-                          <div>
-                            <div className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                              Anchor text
-                            </div>
-                            <div className="mt-0.5 text-slate-700">{o.anchorText || "-"}</div>
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                          <EditField label="Deal type">
-                            <SelectEditor
-                              orderId={o.orderId}
-                              field="dealType"
-                              value={o.dealType}
-                              options={DEAL_TYPE_OPTIONS}
-                              onSaved={(v) => onSaved(o.orderId, { dealType: v })}
-                            />
-                          </EditField>
-                          <EditField label="Vendor">
-                            <TextEditor
-                              orderId={o.orderId}
-                              field="vendorName"
-                              value={o.vendorName}
-                              placeholder="Vendor name"
-                              onSaved={(v) => onSaved(o.orderId, { vendorName: v })}
-                            />
-                          </EditField>
-                          <EditField label="Vendor contact">
-                            <TextEditor
-                              orderId={o.orderId}
-                              field="vendorContact"
-                              value={o.vendorContact}
-                              placeholder="Email / contact"
-                              onSaved={(v) => onSaved(o.orderId, { vendorContact: v })}
-                            />
-                          </EditField>
-                          <EditField label="Cost">
-                            <NumberEditor
-                              orderId={o.orderId}
-                              field="costPrice"
-                              value={o.costPrice}
-                              prefix="$"
-                              onSaved={(v) => onSaved(o.orderId, { costPrice: v })}
-                            />
-                          </EditField>
-                          <EditField label="Status">
-                            <StatusEditor
-                              orderId={o.orderId}
-                              value={o.processingStatus}
-                              options={statusOptions}
-                              onSaved={(v, extra) => onSaved(o.orderId, { processingStatus: v, ...extra })}
-                            />
-                          </EditField>
-                          <EditField label="Live URL">
-                            <TextEditor
-                              orderId={o.orderId}
-                              field="liveUrl"
-                              value={o.liveUrl}
-                              placeholder="https://…"
-                              onSaved={(v) => onSaved(o.orderId, { liveUrl: v })}
-                            />
-                          </EditField>
-                          <EditField label="Live date">
-                            <DateEditor
-                              orderId={o.orderId}
-                              field="liveDate"
-                              value={o.liveDate}
-                              onSaved={(v) => onSaved(o.orderId, { liveDate: v })}
-                            />
-                          </EditField>
-                          <EditField label="Link status">
-                            <LinkStatusEditor
-                              orderId={o.orderId}
-                              value={o.linkStatus}
-                              onSaved={(status, extra) => onSaved(o.orderId, { linkStatus: status, ...extra })}
-                            />
-                          </EditField>
-                          <EditField label="Link check note">
-                            <TextEditor
-                              orderId={o.orderId}
-                              field="linkCheckNote"
-                              value={o.linkCheckNote}
-                              placeholder="e.g. script mistake, confirmed live"
-                              onSaved={(v) => onSaved(o.orderId, { linkCheckNote: v })}
-                            />
-                          </EditField>
-                          <EditField label="Invoice from vendor">
-                            <InvoiceEditor
-                              orderId={o.orderId}
-                              field="invoiceFromVendor"
-                              value={o.invoiceFromVendor}
-                              onSaved={(v) => onSaved(o.orderId, { invoiceFromVendor: v })}
-                            />
-                          </EditField>
-                          <EditField label="Payment to vendor">
-                            <SelectEditor
-                              orderId={o.orderId}
-                              field="paymentToVendor"
-                              value={o.paymentToVendor}
-                              options={PAYMENT_TO_VENDOR_OPTIONS}
-                              onSaved={(v) => onSaved(o.orderId, { paymentToVendor: v })}
-                            />
-                          </EditField>
-                          <EditField label="Writing">
-                            <SelectEditor
-                              orderId={o.orderId}
-                              field="writing"
-                              value={o.writing}
-                              options={WRITING_OPTIONS}
-                              onSaved={(v) => onSaved(o.orderId, { writing: v })}
-                            />
-                          </EditField>
-                          <EditField label="Notes" wide>
-                            <TextEditor
-                              orderId={o.orderId}
-                              field="processorNotes"
-                              value={o.processorNotes}
-                              placeholder="Notes…"
-                              onSaved={(v) => onSaved(o.orderId, { processorNotes: v })}
-                            />
-                          </EditField>
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
             );
           })}
           {orders.length === 0 && (
@@ -428,6 +276,159 @@ export default function ProcessorGrid({
         </tbody>
       </table>
     </div>
+
+    {expandedOrder && (
+      <div
+        className="fixed inset-0 z-50 flex justify-end bg-black/30"
+        onClick={() => setExpandedId(null)}
+      >
+        <div
+          className="h-full w-full max-w-lg overflow-y-auto bg-white p-6 shadow-xl"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900">{expandedOrder.orderId}</h2>
+              <p className="text-sm text-slate-500">{expandedOrder.website}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setExpandedId(null)}
+              className="text-slate-400 hover:text-slate-700"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div className="mb-5 grid grid-cols-1 gap-3 rounded-md bg-slate-50 p-3 text-sm sm:grid-cols-2">
+            <div>
+              <div className="text-xs font-medium uppercase tracking-wide text-slate-400">Target URL</div>
+              <div className="mt-0.5 break-all text-slate-700">{expandedOrder.targetUrl || "-"}</div>
+            </div>
+            <div>
+              <div className="text-xs font-medium uppercase tracking-wide text-slate-400">Anchor text</div>
+              <div className="mt-0.5 text-slate-700">{expandedOrder.anchorText || "-"}</div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <EditField label="Deal type">
+              <SelectEditor
+                orderId={expandedOrder.orderId}
+                field="dealType"
+                value={expandedOrder.dealType}
+                options={DEAL_TYPE_OPTIONS}
+                onSaved={(v) => onSaved(expandedOrder.orderId, { dealType: v })}
+              />
+            </EditField>
+            <EditField label="Status">
+              <StatusEditor
+                orderId={expandedOrder.orderId}
+                value={expandedOrder.processingStatus}
+                options={statusOptions}
+                onSaved={(v, extra) => onSaved(expandedOrder.orderId, { processingStatus: v, ...extra })}
+              />
+            </EditField>
+            <EditField label="Vendor">
+              <TextEditor
+                orderId={expandedOrder.orderId}
+                field="vendorName"
+                value={expandedOrder.vendorName}
+                placeholder="Vendor name"
+                onSaved={(v) => onSaved(expandedOrder.orderId, { vendorName: v })}
+              />
+            </EditField>
+            <EditField label="Vendor contact">
+              <TextEditor
+                orderId={expandedOrder.orderId}
+                field="vendorContact"
+                value={expandedOrder.vendorContact}
+                placeholder="Email / contact"
+                onSaved={(v) => onSaved(expandedOrder.orderId, { vendorContact: v })}
+              />
+            </EditField>
+            <EditField label="Cost">
+              <NumberEditor
+                orderId={expandedOrder.orderId}
+                field="costPrice"
+                value={expandedOrder.costPrice}
+                prefix="$"
+                onSaved={(v) => onSaved(expandedOrder.orderId, { costPrice: v })}
+              />
+            </EditField>
+            <EditField label="Live URL">
+              <TextEditor
+                orderId={expandedOrder.orderId}
+                field="liveUrl"
+                value={expandedOrder.liveUrl}
+                placeholder="https://…"
+                onSaved={(v) => onSaved(expandedOrder.orderId, { liveUrl: v })}
+              />
+            </EditField>
+            <EditField label="Live date">
+              <DateEditor
+                orderId={expandedOrder.orderId}
+                field="liveDate"
+                value={expandedOrder.liveDate}
+                onSaved={(v) => onSaved(expandedOrder.orderId, { liveDate: v })}
+              />
+            </EditField>
+            <EditField label="Link status">
+              <LinkStatusEditor
+                orderId={expandedOrder.orderId}
+                value={expandedOrder.linkStatus}
+                onSaved={(status, extra) => onSaved(expandedOrder.orderId, { linkStatus: status, ...extra })}
+              />
+            </EditField>
+            <EditField label="Link check note">
+              <TextEditor
+                orderId={expandedOrder.orderId}
+                field="linkCheckNote"
+                value={expandedOrder.linkCheckNote}
+                placeholder="e.g. script mistake, confirmed live"
+                onSaved={(v) => onSaved(expandedOrder.orderId, { linkCheckNote: v })}
+              />
+            </EditField>
+            <EditField label="Invoice from vendor">
+              <InvoiceEditor
+                orderId={expandedOrder.orderId}
+                field="invoiceFromVendor"
+                value={expandedOrder.invoiceFromVendor}
+                onSaved={(v) => onSaved(expandedOrder.orderId, { invoiceFromVendor: v })}
+              />
+            </EditField>
+            <EditField label="Payment to vendor">
+              <SelectEditor
+                orderId={expandedOrder.orderId}
+                field="paymentToVendor"
+                value={expandedOrder.paymentToVendor}
+                options={PAYMENT_TO_VENDOR_OPTIONS}
+                onSaved={(v) => onSaved(expandedOrder.orderId, { paymentToVendor: v })}
+              />
+            </EditField>
+            <EditField label="Writing">
+              <SelectEditor
+                orderId={expandedOrder.orderId}
+                field="writing"
+                value={expandedOrder.writing}
+                options={WRITING_OPTIONS}
+                onSaved={(v) => onSaved(expandedOrder.orderId, { writing: v })}
+              />
+            </EditField>
+            <EditField label="Notes" wide>
+              <TextEditor
+                orderId={expandedOrder.orderId}
+                field="processorNotes"
+                value={expandedOrder.processorNotes}
+                placeholder="Notes…"
+                onSaved={(v) => onSaved(expandedOrder.orderId, { processorNotes: v })}
+              />
+            </EditField>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   );
 }
 
@@ -491,7 +492,7 @@ function EditField({
   wide?: boolean;
 }) {
   return (
-    <div className={wide ? "sm:col-span-2 lg:col-span-4" : undefined}>
+    <div className={wide ? "sm:col-span-2" : undefined}>
       <div className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-400">{label}</div>
       {children}
     </div>
