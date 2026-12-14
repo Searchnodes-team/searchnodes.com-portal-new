@@ -235,5 +235,15 @@ export function Field({
   );
 }
 
+/** Status → text-color mapping for a client_requests.status value, shared
+ *  between the single-request tracking page and the email lookup page. */
+export const STATUS_TONE: Record<string, string> = {
+  New: "text-adv-fg-muted",
+  Assigned: "text-brand-300",
+  "In talks": "text-gold-400",
+  Won: "text-emerald-400",
+  Lost: "text-rose-400",
+};
+
 export const inputClass =
   "w-full rounded-lg border border-adv-border bg-adv-surface-1 px-3.5 py-2.5 text-sm text-adv-fg placeholder:text-adv-fg-faint focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/20";

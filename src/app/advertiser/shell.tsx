@@ -26,6 +26,11 @@ const NAV_ITEMS: NavItem[] = [
     label: "Place New Order",
     icon: <Icon path="M12 5v14m-7-7h14" />,
   },
+  {
+    href: "/advertiser/track",
+    label: "Track My Orders",
+    icon: <Icon path="M9 12h6m-6 4h6M7 4h7l5 5v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" />,
+  },
 ];
 
 const THEME_KEY = "sn-advertiser-theme";
