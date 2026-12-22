@@ -29,9 +29,11 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
   // Step 1: browse & filter
   const [niche, setNiche] = useState("All");
   const [country, setCountry] = useState("All");
-  const [minDr, setMinDr] = useState("");
+  const [minDr, setMinDr] = useState(30);
   const [maxPrice, setMaxPrice] = useState("");
   const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState<"dr" | "traffic" | "price">("dr");
+  const [sortAsc, setSortAsc] = useState(false);
   const [selected, setSelected] = useState<Map<string, CatalogSite>>(new Map());
 
   // Step 2: per-site requirements + contact info
@@ -46,15 +48,30 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
   const [error, setError] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
-    return sites.filter((s) => {
-      if (niche !== "All" && s.niche !== niche) return false;
-      if (country !== "All" && s.country !== country) return false;
-      if (minDr && s.dr < Number(minDr)) return false;
-      if (maxPrice && s.price > Number(maxPrice)) return false;
-      if (search && !s.domain.toLowerCase().includes(search.toLowerCase())) return false;
-      return true;
-    });
-  }, [sites, niche, country, minDr, maxPrice, search]);
+    return sites
+      .filter((s) => {
+        if (niche !== "All" && s.niche !== niche) return false;
+        if (country !== "All" && s.country !== country) return false;
+        if (s.dr < minDr) return false;
+        if (maxPrice && s.price > Number(maxPrice)) return false;
+        if (search && !s.domain.toLowerCase().includes(search.toLowerCase())) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        const valA = sortBy === "dr" ? a.dr : sortBy === "traffic" ? a.traffic : a.price;
+        const valB = sortBy === "dr" ? b.dr : sortBy === "traffic" ? b.traffic : b.price;
+        return sortAsc ? valA - valB : valB - valA;
+      });
+  }, [sites, niche, country, minDr, maxPrice, search, sortBy, sortAsc]);
+
+  function toggleSort(col: "dr" | "traffic" | "price") {
+    if (sortBy === col) {
+      setSortAsc((prev) => !prev);
+    } else {
+      setSortBy(col);
+      setSortAsc(false);
+    }
+  }
 
   const selectedList = Array.from(selected.values());
   const total = selectedList.reduce((sum, s) => sum + s.price, 0);
@@ -131,94 +148,121 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
             {sites.length} verified publisher sites. Select the ones that fit your niche and budget.
           </p>
 
-          <Card className="mt-6 flex flex-wrap items-center gap-3 p-4">
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search domain…"
-              className={`${inputClass} w-52`}
-            />
-            <select value={niche} onChange={(e) => setNiche(e.target.value)} className={selectClass}>
-              <option value="All">All niches</option>
-              {niches.map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
+          <Card className="mt-6 space-y-3 p-4">
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by niche">
+              {["All", ...niches].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setNiche(n)}
+                  className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                    niche === n
+                      ? "bg-brand-500/25 text-brand-200"
+                      : "border border-adv-border bg-adv-surface-1 text-adv-fg-muted hover:text-adv-fg"
+                  }`}
+                >
+                  {n === "All" ? "All Niches" : n}
+                </button>
               ))}
-            </select>
-            <select value={country} onChange={(e) => setCountry(e.target.value)} className={selectClass}>
-              <option value="All">All countries</option>
-              {countries.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-            <select value={minDr} onChange={(e) => setMinDr(e.target.value)} className={selectClass}>
-              <option value="">Min DR</option>
-              <option value="30">DR 30+</option>
-              <option value="40">DR 40+</option>
-              <option value="50">DR 50+</option>
-              <option value="60">DR 60+</option>
-            </select>
-            <select value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} className={selectClass}>
-              <option value="">Max price</option>
-              <option value="150">Under $150</option>
-              <option value="250">Under $250</option>
-              <option value="350">Under $350</option>
-            </select>
-            <span className="ml-auto text-xs text-adv-fg-faint">{filtered.length} sites match</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 border-t border-adv-border pt-3">
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search domain…"
+                className={`${inputClass} w-48`}
+              />
+              <select value={country} onChange={(e) => setCountry(e.target.value)} className={selectClass}>
+                <option value="All">All countries</option>
+                {countries.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <div className="flex items-center gap-2">
+                <label htmlFor="min-dr-range" className="whitespace-nowrap text-xs text-adv-fg-muted">
+                  Min DR: <span className="font-mono tabular-nums text-adv-fg">{minDr}</span>
+                </label>
+                <input
+                  id="min-dr-range"
+                  type="range"
+                  min={0}
+                  max={75}
+                  step={5}
+                  value={minDr}
+                  onChange={(e) => setMinDr(Number(e.target.value))}
+                  className="w-28 accent-brand-500"
+                />
+              </div>
+              <select value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} className={selectClass}>
+                <option value="">Max price</option>
+                <option value="150">Under $150</option>
+                <option value="250">Under $250</option>
+                <option value="350">Under $350</option>
+              </select>
+              <span className="ml-auto text-xs text-adv-fg-faint">{filtered.length} sites match</span>
+            </div>
           </Card>
 
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {filtered.map((site) => {
-              const isSelected = selected.has(site.domain);
-              return (
-                <Card
-                  key={site.id}
-                  className={`p-4 transition ${isSelected ? "border-brand-400/70 ring-2 ring-brand-500/30" : ""}`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="truncate font-medium text-adv-fg">{site.domain}</div>
-                      <div className="mt-0.5 text-xs text-adv-fg-faint">
-                        {site.niche} · {site.country}
-                      </div>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <div className="font-heading text-lg font-bold text-gold-400">${site.price}</div>
-                      <div className="text-[10px] text-adv-fg-faint">{site.turnaroundDays}d turnaround</div>
-                    </div>
-                  </div>
-                  <div className="mt-3 flex items-center gap-4 text-xs text-adv-fg-muted">
-                    <span>
-                      DA <span className="font-semibold text-adv-fg">{site.da}</span>
-                    </span>
-                    <span>
-                      DR <span className="font-semibold text-adv-fg">{site.dr}</span>
-                    </span>
-                    <span>
-                      Traffic <span className="font-semibold text-adv-fg">{site.traffic.toLocaleString()}</span>
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => toggleSite(site)}
-                    className={`mt-3 w-full rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                      isSelected
-                        ? "bg-brand-500/20 text-brand-300 hover:bg-brand-500/30"
-                        : "bg-adv-surface-2 text-adv-fg hover:bg-adv-surface-2"
-                    }`}
-                  >
-                    {isSelected ? "✓ Selected" : "+ Select Site"}
-                  </button>
-                </Card>
-              );
-            })}
-            {filtered.length === 0 && (
-              <div className="col-span-2 rounded-xl border border-dashed border-adv-border py-10 text-center text-sm text-adv-fg-faint">
+          <div className="mt-4 overflow-x-auto rounded-xl border border-adv-border">
+            {filtered.length === 0 ? (
+              <div className="p-10 text-center text-sm text-adv-fg-faint">
                 No sites match these filters — try widening your search.
               </div>
+            ) : (
+              <table className="w-full border-collapse text-left text-sm">
+                <thead className="bg-adv-surface-1 text-xs uppercase tracking-wide text-adv-fg-faint">
+                  <tr>
+                    <th className="px-4 py-3">Publisher &amp; Niche</th>
+                    <th className="px-4 py-3">Region</th>
+                    <SortableHeader label="DR" col="dr" sortBy={sortBy} sortAsc={sortAsc} onSort={toggleSort} />
+                    <SortableHeader
+                      label="Traffic"
+                      col="traffic"
+                      sortBy={sortBy}
+                      sortAsc={sortAsc}
+                      onSort={toggleSort}
+                    />
+                    <SortableHeader label="Price" col="price" sortBy={sortBy} sortAsc={sortAsc} onSort={toggleSort} />
+                    <th className="px-4 py-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-adv-border">
+                  {filtered.map((site) => {
+                    const isSelected = selected.has(site.domain);
+                    return (
+                      <tr key={site.id} className={isSelected ? "bg-brand-500/10" : "hover:bg-adv-surface-1"}>
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-adv-fg">{site.domain}</div>
+                          <div className="text-xs text-adv-fg-faint">
+                            {site.niche} · DA {site.da} · {site.turnaroundDays}d turnaround
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-adv-fg-muted">{site.country}</td>
+                        <td className="px-4 py-3 font-mono tabular-nums text-adv-fg">{site.dr}</td>
+                        <td className="px-4 py-3 font-mono tabular-nums text-adv-fg-muted">
+                          {site.traffic.toLocaleString()}
+                        </td>
+                        <td className="px-4 py-3 font-mono tabular-nums text-gold-400">${site.price}</td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => toggleSite(site)}
+                            className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                              isSelected
+                                ? "bg-emerald-500/20 text-emerald-300"
+                                : "bg-brand-500/20 text-brand-200 hover:bg-brand-500/30"
+                            }`}
+                          >
+                            {isSelected ? "✓ Added" : "+ Add to Order"}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             )}
           </div>
 
@@ -380,6 +424,34 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
         </div>
       )}
     </div>
+  );
+}
+
+function SortableHeader({
+  label,
+  col,
+  sortBy,
+  sortAsc,
+  onSort,
+}: {
+  label: string;
+  col: "dr" | "traffic" | "price";
+  sortBy: "dr" | "traffic" | "price";
+  sortAsc: boolean;
+  onSort: (col: "dr" | "traffic" | "price") => void;
+}) {
+  const active = sortBy === col;
+  return (
+    <th className="px-4 py-3">
+      <button
+        type="button"
+        onClick={() => onSort(col)}
+        className={`inline-flex items-center gap-1 whitespace-nowrap ${active ? "text-brand-300" : ""}`}
+      >
+        {label}
+        {active && <span>{sortAsc ? "↑" : "↓"}</span>}
+      </button>
+    </th>
   );
 }
 

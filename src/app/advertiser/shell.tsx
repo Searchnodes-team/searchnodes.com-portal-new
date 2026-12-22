@@ -161,7 +161,7 @@ export default function AdvertiserShell({
 
   return (
     <div className="mx-auto flex min-h-screen max-w-7xl">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-white/10 bg-brand-ink/60 px-4 py-6 sm:flex">
+      <aside className="no-print hidden w-64 shrink-0 flex-col border-r border-white/10 bg-brand-ink/60 px-4 py-6 sm:flex">
         <Link href="/advertiser" className="font-heading px-2 text-lg font-extrabold tracking-tight">
           Search<span className="sn-wordmark-accent">Nodes</span>
         </Link>
@@ -204,7 +204,7 @@ export default function AdvertiserShell({
         data-theme={theme === "light" ? "light" : undefined}
         className="min-w-0 flex-1 bg-adv-bg px-5 py-6 text-adv-fg sm:px-8 sm:py-8"
       >
-        <div className="mb-5 flex items-center justify-between gap-3">
+        <div className="no-print mb-5 flex items-center justify-between gap-3">
           <Link href="/advertiser" className="font-heading text-lg font-extrabold tracking-tight sm:hidden">
             Search<span className="sn-wordmark-accent">Nodes</span>
           </Link>

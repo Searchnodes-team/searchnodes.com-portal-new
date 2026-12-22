@@ -4,7 +4,7 @@ import { getClientOrderViews, type ClientOrderView } from "@/lib/client-orders";
 import AdvertiserShell from "../../shell";
 import { AccountManagerCard, Card, GoldButton, OutlineButton, STATUS_TONE, WelcomeBanner } from "../../ui";
 import RequestChat from "./chat";
-import ExportCsvButton from "./export-csv-button";
+import ReportBuilder from "./report-builder";
 
 const ORDER_STATUS_TONE: Record<ClientOrderView["status"], string> = {
   Queued: "text-adv-fg-muted",
@@ -28,6 +28,7 @@ export default async function RequestTrackingPage({
   return (
     <AdvertiserShell clientName={request.fullName} clientSubtitle={request.company || "SearchNodes Client"} activeRequestToken={token}>
       <div className="space-y-6">
+        <div className="no-print">
         <WelcomeBanner
           title={`Welcome back, ${request.fullName.split(" ")[0]}`}
           subtitle="Here's where your request stands today."
@@ -40,10 +41,11 @@ export default async function RequestTrackingPage({
           primary={<GoldButton href="/advertiser/order">+ Place New Order</GoldButton>}
           secondary={<OutlineButton href="#chat">Message Team</OutlineButton>}
         />
+        </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_18rem]">
           <div className="space-y-6">
-            <div id="orders" className="scroll-mt-6">
+            <div id="orders" className="no-print scroll-mt-6">
               <h2 className="font-heading mb-3 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
                 My Orders
               </h2>
@@ -72,7 +74,7 @@ export default async function RequestTrackingPage({
               </Card>
             </div>
 
-            <div id="live-links" className="scroll-mt-6">
+            <div id="live-links" className="no-print scroll-mt-6">
               <h2 className="font-heading mb-3 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
                 Live Links
               </h2>
@@ -116,7 +118,7 @@ export default async function RequestTrackingPage({
               )}
             </div>
 
-            <div id="billing" className="scroll-mt-6">
+            <div id="billing" className="no-print scroll-mt-6">
               <h2 className="font-heading mb-3 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
                 Billing
               </h2>
@@ -142,20 +144,13 @@ export default async function RequestTrackingPage({
             </div>
 
             <div id="reports" className="scroll-mt-6">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="font-heading text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
-                  Reports
-                </h2>
-                <ExportCsvButton orders={orders} />
-              </div>
-              <Card className="p-4 text-sm text-adv-fg-muted">
-                {orders.length > 0
-                  ? `Export a CSV of your ${orders.length} order${orders.length === 1 ? "" : "s"} — website, status, live link, and billing, all in one file.`
-                  : "Once you have real orders, you can export them here as a CSV."}
-              </Card>
+              <h2 className="font-heading no-print mb-3 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
+                Reports
+              </h2>
+              <ReportBuilder orders={orders} defaultBrandName="SearchNodes" />
             </div>
 
-            <div id="chat" className="scroll-mt-6">
+            <div id="chat" className="no-print scroll-mt-6">
               <h2 className="font-heading mb-1 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
                 Message Your Account Team
               </h2>
@@ -166,7 +161,7 @@ export default async function RequestTrackingPage({
             </div>
           </div>
 
-          <div className="space-y-4">
+          <div className="no-print space-y-4">
             <AccountManagerCard name={request.assignedTo} />
             <Card className="p-4 text-sm">
               <div className="text-xs font-medium uppercase tracking-wide text-adv-fg-faint">Request Details</div>
