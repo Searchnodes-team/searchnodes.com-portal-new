@@ -192,6 +192,25 @@ export async function getClientRequestByToken(
   }
 }
 
+/**
+ * Public — lets a client without their tracking link find their own
+ * requests again by the email they submitted with (no login). Case- and
+ * whitespace-insensitive match; newest first.
+ */
+export async function getClientRequestsByEmail(email: string): Promise<ClientRequest[]> {
+  try {
+    await ensureSchema();
+    const normalized = email.trim().toLowerCase();
+    if (!normalized) return [];
+    const rows = (await sql`
+      SELECT * FROM client_requests WHERE lower(email) = ${normalized} ORDER BY created_at DESC
+    `) as unknown as RequestRow[];
+    return Promise.all(rows.map(assembleRequest));
+  } catch {
+    return [];
+  }
+}
+
 /** Public — the client posting in their own request's chat thread. */
 export async function postClientMessageAction(
   token: string,

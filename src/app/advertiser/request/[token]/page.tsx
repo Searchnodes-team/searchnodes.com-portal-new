@@ -1,16 +1,8 @@
 import { notFound } from "next/navigation";
 import { getClientRequestByToken } from "@/lib/client-requests";
 import AdvertiserShell from "../../shell";
-import { AccountManagerCard, Card, GoldButton, OutlineButton, WelcomeBanner } from "../../ui";
+import { AccountManagerCard, Card, GoldButton, OutlineButton, STATUS_TONE, WelcomeBanner } from "../../ui";
 import RequestChat from "./chat";
-
-const STATUS_TONE: Record<string, string> = {
-  New: "text-adv-fg-muted",
-  Assigned: "text-brand-300",
-  "In talks": "text-gold-400",
-  Won: "text-emerald-400",
-  Lost: "text-rose-400",
-};
 
 export default async function RequestTrackingPage({
   params,
