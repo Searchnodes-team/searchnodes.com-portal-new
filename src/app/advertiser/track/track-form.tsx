@@ -22,7 +22,7 @@ export default function TrackForm() {
       setResults(requests);
       setSearched(true);
     } catch {
-      setError("Something went wrong looking that up — try again in a moment.");
+      setError("Something went wrong looking that up. Try again in a moment.");
     } finally {
       setLoading(false);
     }
@@ -79,7 +79,7 @@ export default function TrackForm() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="truncate text-sm font-medium text-adv-fg">
-                          {req.items.length} site{req.items.length === 1 ? "" : "s"} ·{" "}
+                          {req.items.length} site{req.items.length === 1 ? "" : "s"},{" "}
                           {req.items
                             .slice(0, 2)
                             .map((i) => i.domain)
@@ -88,7 +88,7 @@ export default function TrackForm() {
                         </div>
                         <div className="mt-0.5 text-xs text-adv-fg-faint">
                           Submitted {new Date(req.createdAt).toLocaleDateString()}
-                          {req.assignedTo ? ` · ${req.assignedTo}` : ""}
+                          {req.assignedTo ? `, assigned to ${req.assignedTo}` : ""}
                         </div>
                       </div>
                       <div className="shrink-0 text-right">

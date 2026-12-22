@@ -12,7 +12,7 @@ export default function SellYourSitePage() {
         </div>
         <p className="-mt-4 mb-6 text-sm text-adv-fg-muted">
           Own a site that takes guest posts or link insertions? Submit it below. Our team reviews
-          every submission before it&apos;s added to our inventory — we&apos;ll reach out by email either way.
+          every submission before it&apos;s added to our inventory. We&apos;ll reach out by email either way.
         </p>
 
         <VendorForm />

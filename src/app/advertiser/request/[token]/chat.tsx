@@ -42,7 +42,7 @@ export default function RequestChat({ token, messages }: { token: string; messag
     <Card className="mt-3 flex flex-col p-4">
       <div className="max-h-80 space-y-3 overflow-y-auto pr-1">
         {messages.length === 0 && (
-          <p className="py-6 text-center text-sm text-adv-fg-faint">No messages yet — say hello!</p>
+          <p className="py-6 text-center text-sm text-adv-fg-faint">No messages yet. Say hello!</p>
         )}
         {messages.map((m) => (
           <div key={m.id} className={m.senderRole === "client" ? "text-right" : ""}>

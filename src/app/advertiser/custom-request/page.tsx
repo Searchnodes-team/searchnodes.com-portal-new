@@ -12,7 +12,7 @@ export default function CustomRequestPage() {
         </div>
         <p className="-mt-4 mb-6 text-sm text-adv-fg-muted">
           Don&apos;t see the right fit in the marketplace? Tell us your target page, budget, and
-          keywords — our team will put together a hand-picked shortlist of publishers for you.
+          keywords, and our team will put together a hand-picked shortlist of publishers for you.
         </p>
 
         <CustomRequestForm />

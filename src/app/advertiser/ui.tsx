@@ -2,20 +2,18 @@ import clsx from "clsx";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-/** Shared visual primitives for the public client-facing catalog, matching
- *  searchnodes.com's own design language (confirmed against the live site):
- *  near-black navy background, violet brand accent, amber/gold for
- *  "premium"/primary-action emphasis, Montserrat headlines over Plus
- *  Jakarta Sans body text. */
+/** Shared visual primitives for the client-facing portal: light theme by
+ *  default, a single flat violet accent (no gradients), Space Grotesk for
+ *  headings/figures over IBM Plex Sans body text. */
 
 export function Pill({ children, tone = "violet" }: { children: ReactNode; tone?: "violet" | "gold" }) {
   return (
     <span
       className={clsx(
-        "inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-medium tracking-wide",
+        "inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-medium",
         tone === "gold"
-          ? "border-gold-400/25 bg-gold-400/10 text-gold-400"
-          : "border-brand-500/30 bg-brand-500/10 text-brand-400"
+          ? "border-transparent bg-brand-500 text-white"
+          : "border-brand-500/20 bg-brand-50 text-brand-600"
       )}
     >
       {children}
@@ -25,7 +23,12 @@ export function Pill({ children, tone = "violet" }: { children: ReactNode; tone?
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={clsx("rounded-2xl border border-adv-card-border bg-adv-card", className)}>
+    <div
+      className={clsx(
+        "rounded-2xl border border-adv-card-border bg-adv-card shadow-[0_1px_2px_rgba(23,23,40,0.04),0_4px_14px_rgba(23,23,40,0.04)]",
+        className
+      )}
+    >
       {children}
     </div>
   );
@@ -47,7 +50,7 @@ export function GoldButton({
   className?: string;
 }) {
   const cls = clsx(
-    "inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-br from-gold-500 to-gold-600 px-6 py-3 text-sm font-semibold text-adv-fg shadow-lg shadow-gold-600/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-6 py-3 text-sm font-semibold text-white shadow-[0_2px_8px_rgba(109,79,235,0.3)] transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50",
     className
   );
   if (href) {
@@ -100,14 +103,14 @@ export function OutlineButton({
 export function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div>
-      <div className="font-heading text-2xl font-extrabold text-adv-fg">{value}</div>
+      <div className="font-heading text-2xl font-bold text-adv-fg">{value}</div>
       <div className="mt-0.5 text-xs text-adv-fg-muted">{label}</div>
     </div>
   );
 }
 
-/** The dark "Welcome back" banner at the top of every dashboard-style page,
- *  with a row of stat tiles and up to two action buttons. */
+/** The "Welcome back" banner at the top of every dashboard-style page, with
+ *  a row of stat tiles and up to two action buttons. */
 export function WelcomeBanner({
   title,
   subtitle,
@@ -123,23 +126,19 @@ export function WelcomeBanner({
 }) {
   return (
     <Card className="overflow-hidden">
-      <div className="relative flex flex-wrap items-start justify-between gap-4 overflow-hidden p-6 pb-5">
-        <div
-          className="pointer-events-none absolute -right-16 -top-24 h-56 w-56 rounded-full opacity-25 blur-3xl"
-          style={{ background: "radial-gradient(circle, var(--gold-500), transparent 70%)" }}
-        />
-        <div className="relative">
-          <h1 className="font-heading text-xl font-extrabold sm:text-2xl">{title}</h1>
+      <div className="flex flex-wrap items-start justify-between gap-4 p-6 pb-5">
+        <div>
+          <h1 className="font-heading text-xl font-bold sm:text-2xl">{title}</h1>
           <p className="mt-1 text-sm text-adv-fg-muted">{subtitle}</p>
         </div>
         {(primary || secondary) && (
-          <div className="relative flex shrink-0 flex-wrap items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             {secondary}
             {primary}
           </div>
         )}
       </div>
-      <div className="relative grid grid-cols-2 gap-4 border-t border-adv-border bg-adv-bg-soft px-6 py-5 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 border-t border-adv-border bg-adv-bg-soft px-6 py-5 sm:grid-cols-4">
         {stats.map((s) => (
           <Stat key={s.label} value={s.value} label={s.label} />
         ))}
@@ -163,15 +162,15 @@ export function ServiceTile({
   return (
     <Link
       href={href}
-      className="group rounded-xl border border-adv-card-border bg-adv-card p-4 transition hover:border-gold-400/40 hover:bg-adv-surface-1"
+      className="group rounded-xl border border-adv-card-border bg-adv-card p-4 transition hover:border-brand-500/40 hover:bg-adv-surface-2"
     >
-      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gold-400/10 text-gold-400">
+      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-500">
         {icon}
       </div>
       <div className="font-heading mt-3 text-sm font-bold text-adv-fg">{title}</div>
       <p className="mt-1 text-xs text-adv-fg-muted">{description}</p>
-      <span className="mt-3 inline-block text-xs font-medium text-gold-400 opacity-0 transition group-hover:opacity-100">
-        Get started →
+      <span className="mt-3 inline-block text-xs font-medium text-brand-600 opacity-0 transition group-hover:opacity-100">
+        Get started
       </span>
     </Link>
   );
@@ -183,9 +182,9 @@ export function ServiceTile({
 export function AccountManagerCard({ name }: { name: string | null }) {
   return (
     <Card className="p-4">
-      <div className="text-xs font-medium uppercase tracking-wide text-adv-fg-faint">Your Account Manager</div>
+      <div className="text-xs font-medium text-adv-fg-faint">Your account manager</div>
       <div className="mt-3 flex items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-sm font-bold text-white">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-500 text-sm font-bold text-white">
           {name ? name.slice(0, 1).toUpperCase() : "?"}
         </div>
         <div className="min-w-0">
@@ -226,9 +225,9 @@ export function Field({
 }) {
   return (
     <div>
-      <div className="mb-1.5 text-xs font-medium uppercase tracking-wide text-adv-fg-muted">
+      <div className="mb-1.5 text-xs font-medium text-adv-fg-muted">
         {label}
-        {required && <span className="ml-1 text-gold-400">*</span>}
+        {required && <span className="ml-1 text-brand-500">*</span>}
       </div>
       {children}
     </div>
@@ -239,7 +238,7 @@ export function Field({
  *  between the single-request tracking page and the email lookup page. */
 export const STATUS_TONE: Record<string, string> = {
   New: "text-adv-fg-muted",
-  Assigned: "text-brand-300",
+  Assigned: "text-brand-600",
   "In talks": "text-gold-400",
   Won: "text-emerald-400",
   Lost: "text-rose-400",

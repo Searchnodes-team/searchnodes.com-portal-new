@@ -12,7 +12,7 @@ export default function TrackOrdersPage() {
         </div>
         <p className="-mt-4 mb-6 text-sm text-adv-fg-muted">
           Enter the email you used when you submitted a request and we&apos;ll pull up everything
-          tied to it — status, who&apos;s on it, and your message thread with the team.
+          tied to it: status, who&apos;s on it, and your message thread with the team.
         </p>
 
         <TrackForm />
