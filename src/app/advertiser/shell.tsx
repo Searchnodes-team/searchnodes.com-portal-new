@@ -20,16 +20,51 @@ function Icon({ path }: { path: string }) {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/advertiser", label: "Overview", icon: <Icon path="M3 10l9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9z" /> },
+  { href: "/advertiser", label: "Dashboard", icon: <Icon path="M3 10l9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9z" /> },
   {
     href: "/advertiser/order",
-    label: "Place New Order",
-    icon: <Icon path="M12 5v14m-7-7h14" />,
+    label: "Publisher Marketplace",
+    icon: <Icon path="M3 9.5 12 4l9 5.5V19a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z" />,
+  },
+  {
+    href: "/advertiser/custom-request",
+    label: "Request a Custom Shortlist",
+    icon: <Icon path="M9 11l3 3L22 4M3 12a9 9 0 1 0 9-9" />,
   },
   {
     href: "/advertiser/track",
     label: "Track My Orders",
     icon: <Icon path="M9 12h6m-6 4h6M7 4h7l5 5v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" />,
+  },
+];
+
+/**
+ * The richer in-request "workspace" nav — shown only once a client is
+ * viewing a specific request via its tracking link (the closest real
+ * equivalent we have to a logged-in dashboard). All four extra items point
+ * at sections of that same request page rather than separate routes, since
+ * a client only ever has one "campaign" in the real system today.
+ */
+const WORKSPACE_SECTION_ITEMS: NavItem[] = [
+  {
+    href: "#orders",
+    label: "My Orders",
+    icon: <Icon path="M4 6h16M4 12h16M4 18h7" />,
+  },
+  {
+    href: "#live-links",
+    label: "Live Links",
+    icon: <Icon path="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5" />,
+  },
+  {
+    href: "#billing",
+    label: "Billing",
+    icon: <Icon path="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM3 10h18" />,
+  },
+  {
+    href: "#reports",
+    label: "Reports",
+    icon: <Icon path="M8 17v-5m4 5v-9m4 9V9M5 21h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2z" />,
   },
 ];
 
@@ -113,10 +148,12 @@ export default function AdvertiserShell({
     ? [
         {
           href: `/advertiser/request/${activeRequestToken}`,
-          label: "My Request",
-          icon: <Icon path="M9 12h6m-6 4h6M7 4h7l5 5v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" />,
+          label: "Dashboard",
+          icon: <Icon path="M3 10l9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9z" />,
         },
-        ...NAV_ITEMS,
+        ...WORKSPACE_SECTION_ITEMS.map((item) => ({ ...item, href: `/advertiser/request/${activeRequestToken}${item.href}` })),
+        { href: "/advertiser/order", label: "Publisher Marketplace", icon: NAV_ITEMS[1].icon },
+        { href: "/advertiser/custom-request", label: "Request a Custom Shortlist", icon: NAV_ITEMS[2].icon },
       ]
     : NAV_ITEMS;
 

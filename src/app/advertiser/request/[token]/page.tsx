@@ -4,6 +4,7 @@ import { getClientOrderViews, type ClientOrderView } from "@/lib/client-orders";
 import AdvertiserShell from "../../shell";
 import { AccountManagerCard, Card, GoldButton, OutlineButton, STATUS_TONE, WelcomeBanner } from "../../ui";
 import RequestChat from "./chat";
+import ExportCsvButton from "./export-csv-button";
 
 const ORDER_STATUS_TONE: Record<ClientOrderView["status"], string> = {
   Queued: "text-adv-fg-muted",
@@ -42,9 +43,9 @@ export default async function RequestTrackingPage({
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_18rem]">
           <div className="space-y-6">
-            <div>
+            <div id="orders" className="scroll-mt-6">
               <h2 className="font-heading mb-3 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
-                Your Request
+                My Orders
               </h2>
               <Card className="divide-y divide-adv-border p-0">
                 {request.items.map((item) => (
@@ -71,57 +72,88 @@ export default async function RequestTrackingPage({
               </Card>
             </div>
 
-            {request.sheetClientName && (
-              <div>
-                <h2 className="font-heading mb-3 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
-                  Live Links &amp; Billing
-                </h2>
-                {orders.length === 0 ? (
-                  <Card className="p-4 text-sm text-adv-fg-muted">
-                    No placed orders yet — once one&apos;s underway, it&apos;ll show up here with live status
-                    and billing.
-                  </Card>
-                ) : (
-                  <Card className="divide-y divide-adv-border p-0">
-                    {orders.map((o) => (
-                      <div key={o.orderId} className="p-4">
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="min-w-0">
-                            <div className="font-medium">{o.website || o.orderId}</div>
-                            <div className="mt-0.5 truncate text-xs text-adv-fg-faint">
-                              {o.linkType}
-                              {o.targetUrl ? ` · → ${o.targetUrl}` : ""}
-                            </div>
-                            {o.liveUrl && (
-                              <a
-                                href={o.liveUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="mt-1 inline-block truncate text-xs text-gold-400 hover:text-gold-300"
-                              >
-                                {o.liveUrl}
-                              </a>
-                            )}
+            <div id="live-links" className="scroll-mt-6">
+              <h2 className="font-heading mb-3 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
+                Live Links
+              </h2>
+              {!request.sheetClientName || orders.length === 0 ? (
+                <Card className="p-4 text-sm text-adv-fg-muted">
+                  {request.sheetClientName
+                    ? "No placed orders yet — once one's underway, it'll show up here with live status."
+                    : "Nothing live yet. Once your order is placed and underway, you'll see real-time status and links here."}
+                </Card>
+              ) : (
+                <Card className="divide-y divide-adv-border p-0">
+                  {orders.map((o) => (
+                    <div key={o.orderId} className="p-4">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <div className="font-medium">{o.website || o.orderId}</div>
+                          <div className="mt-0.5 truncate text-xs text-adv-fg-faint">
+                            {o.linkType}
+                            {o.targetUrl ? ` · → ${o.targetUrl}` : ""}
                           </div>
-                          <div className="shrink-0 text-right">
-                            <div className={`text-xs font-semibold ${ORDER_STATUS_TONE[o.status]}`}>
-                              {o.status}
-                            </div>
-                            <div className="font-heading mt-1 font-bold text-gold-400">${o.sellPrice}</div>
-                          </div>
+                          {o.liveUrl && (
+                            <a
+                              href={o.liveUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="mt-1 inline-block truncate text-xs text-gold-400 hover:text-gold-300"
+                            >
+                              {o.liveUrl}
+                            </a>
+                          )}
                         </div>
-                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-adv-fg-faint">
-                          {o.liveDate && <span>Live since {o.liveDate}</span>}
-                          <span>Invoice: {o.invoiceSent ? "Sent" : "Not sent yet"}</span>
-                          <span>Payment: {o.paymentStatus}</span>
-                          {o.clientPaidDate && <span>Paid {o.clientPaidDate}</span>}
+                        <div className="shrink-0 text-right">
+                          <div className={`text-xs font-semibold ${ORDER_STATUS_TONE[o.status]}`}>{o.status}</div>
+                          <div className="font-heading mt-1 font-bold text-gold-400">${o.sellPrice}</div>
                         </div>
                       </div>
-                    ))}
-                  </Card>
-                )}
+                      {o.liveDate && <div className="mt-2 text-xs text-adv-fg-faint">Live since {o.liveDate}</div>}
+                    </div>
+                  ))}
+                </Card>
+              )}
+            </div>
+
+            <div id="billing" className="scroll-mt-6">
+              <h2 className="font-heading mb-3 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
+                Billing
+              </h2>
+              {!request.sheetClientName || orders.length === 0 ? (
+                <Card className="p-4 text-sm text-adv-fg-muted">
+                  {request.sheetClientName
+                    ? "No invoices yet — they'll appear here once an order is placed."
+                    : "No invoices yet. These show up once your first order is placed."}
+                </Card>
+              ) : (
+                <Card className="divide-y divide-adv-border p-0">
+                  {orders.map((o) => (
+                    <div key={o.orderId} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 p-4 text-sm">
+                      <span className="font-medium">{o.website || o.orderId}</span>
+                      <span className="font-heading font-bold text-gold-400">${o.sellPrice}</span>
+                      <span className="text-xs text-adv-fg-faint">Invoice: {o.invoiceSent ? "Sent" : "Not sent yet"}</span>
+                      <span className="text-xs text-adv-fg-faint">Payment: {o.paymentStatus}</span>
+                      {o.clientPaidDate && <span className="text-xs text-adv-fg-faint">Paid {o.clientPaidDate}</span>}
+                    </div>
+                  ))}
+                </Card>
+              )}
+            </div>
+
+            <div id="reports" className="scroll-mt-6">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="font-heading text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
+                  Reports
+                </h2>
+                <ExportCsvButton orders={orders} />
               </div>
-            )}
+              <Card className="p-4 text-sm text-adv-fg-muted">
+                {orders.length > 0
+                  ? `Export a CSV of your ${orders.length} order${orders.length === 1 ? "" : "s"} — website, status, live link, and billing, all in one file.`
+                  : "Once you have real orders, you can export them here as a CSV."}
+              </Card>
+            </div>
 
             <div id="chat" className="scroll-mt-6">
               <h2 className="font-heading mb-1 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
