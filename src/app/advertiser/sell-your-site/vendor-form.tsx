@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { submitVendorSiteAction } from "@/lib/vendor-submissions";
-import { Card, Field, GoldButton, inputClass } from "../ui";
+import { Card, Field, PrimaryButton, inputClass } from "../ui";
 
 export default function VendorForm() {
   const [domain, setDomain] = useState("");
@@ -144,9 +144,9 @@ export default function VendorForm() {
         </div>
       )}
 
-      <GoldButton type="submit" disabled={submitting} className="w-full">
+      <PrimaryButton type="submit" disabled={submitting} className="w-full">
         {submitting ? "Submitting…" : "Submit Website"}
-      </GoldButton>
+      </PrimaryButton>
     </form>
   );
 }

@@ -176,7 +176,7 @@ export default function AdvertiserShell({
                 className={clsx(
                   "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition",
                   active
-                    ? "border-l-2 border-gold-400 bg-brand-500/15 text-white"
+                    ? "border-l-2 border-brand-400 bg-brand-500/15 text-white"
                     : "border-l-2 border-transparent text-white/55 hover:bg-white/5 hover:text-white"
                 )}
               >
@@ -189,7 +189,7 @@ export default function AdvertiserShell({
 
         <div className="mt-auto rounded-xl border border-brand-card-border bg-brand-card p-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-gold-500 to-gold-600 text-xs font-bold text-white">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-xs font-bold text-white">
               {(clientName ?? "?").slice(0, 1).toUpperCase()}
             </div>
             <div className="min-w-0">

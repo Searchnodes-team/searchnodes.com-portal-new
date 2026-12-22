@@ -1,4 +1,4 @@
-import { GoldButton } from "./ui";
+import { PrimaryButton } from "./ui";
 
 export default function AdvertiserNotFound() {
   return (
@@ -8,9 +8,9 @@ export default function AdvertiserNotFound() {
         The link may be mistyped, or the request may no longer exist. If you have the original
         confirmation email, check the link there.
       </p>
-      <GoldButton href="/advertiser" className="mt-6">
+      <PrimaryButton href="/advertiser" className="mt-6">
         Back to SearchNodes
-      </GoldButton>
+      </PrimaryButton>
     </div>
   );
 }

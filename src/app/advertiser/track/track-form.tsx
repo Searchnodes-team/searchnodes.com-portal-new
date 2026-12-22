@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { getClientRequestsByEmail, type ClientRequest } from "@/lib/client-requests";
-import { Card, Field, GoldButton, STATUS_TONE, inputClass } from "../ui";
+import { Card, Field, PrimaryButton, STATUS_TONE, inputClass } from "../ui";
 
 export default function TrackForm() {
   const [email, setEmail] = useState("");
@@ -44,9 +44,9 @@ export default function TrackForm() {
               />
             </Field>
           </div>
-          <GoldButton type="submit" disabled={loading}>
+          <PrimaryButton type="submit" disabled={loading}>
             {loading ? "Searching…" : "Find My Orders"}
-          </GoldButton>
+          </PrimaryButton>
         </Card>
       </form>
 
@@ -61,7 +61,7 @@ export default function TrackForm() {
           {results.length === 0 ? (
             <div className="rounded-xl border border-dashed border-adv-border py-10 text-center text-sm text-adv-fg-faint">
               No requests found for that email. Double-check it, or{" "}
-              <Link href="/advertiser/order" className="text-gold-400 hover:text-gold-300">
+              <Link href="/advertiser/order" className="text-brand-300 hover:text-brand-200">
                 place a new order
               </Link>
               .
@@ -74,7 +74,7 @@ export default function TrackForm() {
                   <Link
                     key={req.id}
                     href={`/advertiser/request/${req.token}`}
-                    className="block rounded-xl border border-adv-card-border bg-adv-card p-4 transition hover:border-gold-400/40"
+                    className="block rounded-xl border border-adv-card-border bg-adv-card p-4 transition hover:border-brand-400/40"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -97,7 +97,7 @@ export default function TrackForm() {
                         >
                           {req.status}
                         </div>
-                        <div className="font-heading mt-1 font-bold text-gold-400">${total}</div>
+                        <div className="font-heading mt-1 font-bold text-adv-fg">${total}</div>
                       </div>
                     </div>
                   </Link>

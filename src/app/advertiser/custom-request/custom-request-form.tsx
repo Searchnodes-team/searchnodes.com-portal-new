@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClientRequestAction } from "@/lib/client-requests";
-import { Card, Field, GoldButton, inputClass } from "../ui";
+import { Card, Field, PrimaryButton, inputClass } from "../ui";
 
 const BUDGET_TIERS = [
   "DR 40+ · $150–$400 per link",
@@ -122,9 +122,9 @@ export default function CustomRequestForm() {
         </div>
       )}
 
-      <GoldButton type="submit" disabled={submitting} className="w-full">
+      <PrimaryButton type="submit" disabled={submitting} className="w-full">
         {submitting ? "Submitting…" : "Request Shortlist"}
-      </GoldButton>
+      </PrimaryButton>
     </form>
   );
 }

@@ -1,6 +1,6 @@
 import { getCatalogFilterOptions, getCatalogSites } from "@/lib/catalog";
 import AdvertiserShell from "./shell";
-import { GoldButton, OutlineButton, ServiceTile, TrustTile, WelcomeBanner } from "./ui";
+import { PrimaryButton, OutlineButton, ServiceTile, TrustTile, WelcomeBanner } from "./ui";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,7 @@ export default async function AdvertiserLandingPage() {
             { value: `DR${avgDr}`, label: "Average link quality" },
             { value: `$${avgPrice}`, label: "Average price" },
           ]}
-          primary={<GoldButton href="/advertiser/order">+ Place New Order</GoldButton>}
+          primary={<PrimaryButton href="/advertiser/order">+ Place New Order</PrimaryButton>}
           secondary={<OutlineButton href="https://searchnodes.com">About Us</OutlineButton>}
         />
 
@@ -81,7 +81,7 @@ export default async function AdvertiserLandingPage() {
             <h2 className="font-heading text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
               Top Picks This Week
             </h2>
-            <a href="/advertiser/order" className="text-xs font-medium text-gold-500 hover:text-gold-400">
+            <a href="/advertiser/order" className="text-xs font-medium text-brand-300 hover:text-brand-200">
               Browse all {sites.length} sites →
             </a>
           </div>
@@ -90,11 +90,11 @@ export default async function AdvertiserLandingPage() {
               <a
                 key={site.id}
                 href="/advertiser/order"
-                className="rounded-xl border border-adv-card-border bg-adv-card p-4 transition hover:border-gold-400/40"
+                className="rounded-xl border border-adv-card-border bg-adv-card p-4 transition hover:border-brand-400/40"
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="truncate font-medium text-adv-fg">{site.domain}</span>
-                  <span className="font-heading shrink-0 font-bold text-gold-500">${site.price}</span>
+                  <span className="font-heading shrink-0 font-bold text-adv-fg">${site.price}</span>
                 </div>
                 <div className="mt-1 text-xs text-adv-fg-faint">{site.niche}</div>
                 <div className="mt-2 flex gap-3 text-xs text-adv-fg-muted">

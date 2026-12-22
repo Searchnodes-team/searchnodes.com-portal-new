@@ -2,13 +2,13 @@ import { notFound } from "next/navigation";
 import { getClientRequestByToken } from "@/lib/client-requests";
 import { getClientOrderViews, type ClientOrderView } from "@/lib/client-orders";
 import AdvertiserShell from "../../shell";
-import { AccountManagerCard, Card, GoldButton, OutlineButton, STATUS_TONE, WelcomeBanner } from "../../ui";
+import { AccountManagerCard, Card, PrimaryButton, OutlineButton, STATUS_TONE, WelcomeBanner } from "../../ui";
 import RequestChat from "./chat";
 import ReportBuilder from "./report-builder";
 
 const ORDER_STATUS_TONE: Record<ClientOrderView["status"], string> = {
   Queued: "text-adv-fg-muted",
-  "In Progress": "text-gold-400",
+  "In Progress": "text-brand-300",
   Live: "text-emerald-400",
   "Not Placed": "text-rose-400",
 };
@@ -38,7 +38,7 @@ export default async function RequestTrackingPage({
             { value: `${request.items.length}`, label: "Sites requested" },
             { value: `$${total}`, label: "Total value" },
           ]}
-          primary={<GoldButton href="/advertiser/order">+ Place New Order</GoldButton>}
+          primary={<PrimaryButton href="/advertiser/order">+ Place New Order</PrimaryButton>}
           secondary={<OutlineButton href="#chat">Message Team</OutlineButton>}
         />
         </div>
@@ -64,12 +64,12 @@ export default async function RequestTrackingPage({
                     >
                       {request.status}
                     </div>
-                    <div className="shrink-0 font-heading font-bold text-gold-400">${item.price}</div>
+                    <div className="shrink-0 font-heading font-bold text-adv-fg">${item.price}</div>
                   </div>
                 ))}
                 <div className="flex items-center justify-between p-4">
                   <span className="text-sm font-semibold text-adv-fg-muted">Total</span>
-                  <span className="font-heading text-xl font-extrabold text-gold-400">${total}</span>
+                  <span className="font-heading text-xl font-extrabold text-adv-fg">${total}</span>
                 </div>
               </Card>
             </div>
@@ -100,7 +100,7 @@ export default async function RequestTrackingPage({
                               href={o.liveUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="mt-1 inline-block truncate text-xs text-gold-400 hover:text-gold-300"
+                              className="mt-1 inline-block truncate text-xs text-brand-300 hover:text-brand-200"
                             >
                               {o.liveUrl}
                             </a>
@@ -108,7 +108,7 @@ export default async function RequestTrackingPage({
                         </div>
                         <div className="shrink-0 text-right">
                           <div className={`text-xs font-semibold ${ORDER_STATUS_TONE[o.status]}`}>{o.status}</div>
-                          <div className="font-heading mt-1 font-bold text-gold-400">${o.sellPrice}</div>
+                          <div className="font-heading mt-1 font-bold text-adv-fg">${o.sellPrice}</div>
                         </div>
                       </div>
                       {o.liveDate && <div className="mt-2 text-xs text-adv-fg-faint">Live since {o.liveDate}</div>}
@@ -133,7 +133,7 @@ export default async function RequestTrackingPage({
                   {orders.map((o) => (
                     <div key={o.orderId} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 p-4 text-sm">
                       <span className="font-medium">{o.website || o.orderId}</span>
-                      <span className="font-heading font-bold text-gold-400">${o.sellPrice}</span>
+                      <span className="font-heading font-bold text-adv-fg">${o.sellPrice}</span>
                       <span className="text-xs text-adv-fg-faint">Invoice: {o.invoiceSent ? "Sent" : "Not sent yet"}</span>
                       <span className="text-xs text-adv-fg-faint">Payment: {o.paymentStatus}</span>
                       {o.clientPaidDate && <span className="text-xs text-adv-fg-faint">Paid {o.clientPaidDate}</span>}

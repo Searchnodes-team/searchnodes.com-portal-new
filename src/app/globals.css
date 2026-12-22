@@ -25,18 +25,23 @@
 
   /* Client-portal (advertiser) surface tokens — theme-aware. The sidebar
      stays permanently dark (brand identity anchor); only the main content
-     area switches between these two sets via data-theme on <main>. */
-  --adv-bg: var(--brand-ink);
-  --adv-bg-soft: var(--brand-ink-alt);
-  --adv-card: var(--brand-card);
-  --adv-card-border: rgba(124, 58, 237, 0.28);
-  --adv-fg: #ffffff;
-  --adv-fg-muted: rgba(255, 255, 255, 0.62);
-  --adv-fg-faint: rgba(255, 255, 255, 0.42);
-  --adv-border: rgba(255, 255, 255, 0.14);
-  --adv-surface-1: rgba(255, 255, 255, 0.05);
-  --adv-surface-2: rgba(255, 255, 255, 0.11);
-  --adv-input: rgba(255, 255, 255, 0.05);
+     area switches between these two sets via data-theme on <main>.
+     Dark values match the client portal's Material-3-style reference design
+     exactly (its own --color-dark-background/surface/surface-container-low/
+     on-surface/on-surface-variant/outline-variant tokens), rather than the
+     generic near-black + white-opacity scheme used elsewhere on the site —
+     this section is visually its own design system by intent. */
+  --adv-bg: #141122;
+  --adv-bg-soft: #0f0c1c;
+  --adv-card: #1c192a;
+  --adv-card-border: rgba(74, 68, 85, 0.7);
+  --adv-fg: #e6dff7;
+  --adv-fg-muted: #ccc3d8;
+  --adv-fg-faint: rgba(204, 195, 216, 0.6);
+  --adv-border: rgba(74, 68, 85, 0.7);
+  --adv-surface-1: #201d2f;
+  --adv-surface-2: #2b283a;
+  --adv-input: #1c192a;
 }
 
 [data-theme="light"] {

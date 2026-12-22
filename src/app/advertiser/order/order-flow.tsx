@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CatalogSite } from "@/lib/catalog";
 import { createClientRequestAction } from "@/lib/client-requests";
-import { Card, Field, GoldButton, OutlineButton, Pill, inputClass } from "../ui";
+import { Card, Field, PrimaryButton, OutlineButton, Pill, inputClass } from "../ui";
 
 interface OrderFlowProps {
   sites: CatalogSite[];
@@ -244,7 +244,7 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
                         <td className="px-4 py-3 font-mono tabular-nums text-adv-fg-muted">
                           {site.traffic.toLocaleString()}
                         </td>
-                        <td className="px-4 py-3 font-mono tabular-nums text-gold-400">${site.price}</td>
+                        <td className="px-4 py-3 font-mono tabular-nums text-adv-fg">${site.price}</td>
                         <td className="px-4 py-3 text-right">
                           <button
                             type="button"
@@ -268,13 +268,13 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
 
           {selectedList.length > 0 && (
             <div className="sticky bottom-4 mt-6">
-              <Card className="flex items-center justify-between gap-4 border-gold-400/30 bg-adv-card/95 p-4 shadow-2xl backdrop-blur">
+              <Card className="flex items-center justify-between gap-4 border-brand-400/30 bg-adv-card/95 p-4 shadow-2xl backdrop-blur">
                 <div className="text-sm">
                   <span className="font-semibold text-adv-fg">{selectedList.length}</span> site
                   {selectedList.length === 1 ? "" : "s"} selected ·{" "}
-                  <span className="font-semibold text-gold-400">${total}</span> total
+                  <span className="font-semibold text-adv-fg">${total}</span> total
                 </div>
-                <GoldButton onClick={goToStep2}>Continue →</GoldButton>
+                <PrimaryButton onClick={goToStep2}>Continue →</PrimaryButton>
               </Card>
             </div>
           )}
@@ -361,7 +361,7 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
 
           <div className="mt-6 flex items-center justify-between">
             <OutlineButton onClick={() => setStep(1)}>← Back to Inventory</OutlineButton>
-            <GoldButton onClick={goToReview}>Review Order →</GoldButton>
+            <PrimaryButton onClick={goToReview}>Review Order →</PrimaryButton>
           </div>
         </div>
       )}
@@ -381,12 +381,12 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
                     {details[site.domain]?.anchorText || "none"}&quot;
                   </div>
                 </div>
-                <div className="shrink-0 font-heading font-bold text-gold-400">${site.price}</div>
+                <div className="shrink-0 font-heading font-bold text-adv-fg">${site.price}</div>
               </div>
             ))}
             <div className="flex items-center justify-between p-4">
               <span className="text-sm font-semibold text-adv-fg-muted">Total</span>
-              <span className="font-heading text-xl font-extrabold text-gold-400">${total}</span>
+              <span className="font-heading text-xl font-extrabold text-adv-fg">${total}</span>
             </div>
           </Card>
 
@@ -417,9 +417,9 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
 
           <div className="mt-6 flex items-center justify-between">
             <OutlineButton onClick={() => setStep(2)}>← Back</OutlineButton>
-            <GoldButton onClick={handleSubmit} disabled={submitting}>
+            <PrimaryButton onClick={handleSubmit} disabled={submitting}>
               {submitting ? "Submitting…" : "Submit Request"}
-            </GoldButton>
+            </PrimaryButton>
           </div>
         </div>
       )}
@@ -468,7 +468,7 @@ function Steps({ current }: { current: Step }) {
             <div
               className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
                 active
-                  ? "bg-gold-500 text-adv-fg"
+                  ? "bg-brand-600 text-adv-fg"
                   : done
                     ? "bg-brand-500/30 text-brand-300"
                     : "bg-adv-surface-2 text-adv-fg-faint"

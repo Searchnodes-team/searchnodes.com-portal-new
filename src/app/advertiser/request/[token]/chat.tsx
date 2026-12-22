@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ClientMessage } from "@/lib/client-requests";
 import { postClientMessageAction } from "@/lib/client-requests";
-import { Card, GoldButton, inputClass } from "../../ui";
+import { Card, PrimaryButton, inputClass } from "../../ui";
 
 export default function RequestChat({ token, messages }: { token: string; messages: ClientMessage[] }) {
   const router = useRouter();
@@ -73,9 +73,9 @@ export default function RequestChat({ token, messages }: { token: string; messag
           placeholder="Type a message…"
           className={inputClass}
         />
-        <GoldButton onClick={send} disabled={sending} className="shrink-0 px-5 py-2.5">
+        <PrimaryButton onClick={send} disabled={sending} className="shrink-0 px-5 py-2.5">
           Send
-        </GoldButton>
+        </PrimaryButton>
       </div>
     </Card>
   );
