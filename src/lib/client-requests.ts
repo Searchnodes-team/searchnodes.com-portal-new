@@ -30,6 +30,11 @@ export interface ClientRequest {
   assignedTo: string | null;
   createdAt: string;
   items: ClientRequestItem[];
+  /** The exact "Client" value in the internal Orders sheet, once an admin has
+   *  confirmed it — see setClientRequestSheetNameAction. Null until set, in
+   *  which case the portal shows no Orders/Live Links/Billing section at all
+   *  rather than guessing. */
+  sheetClientName: string | null;
 }
 
 export interface ClientMessage {
@@ -51,6 +56,7 @@ interface RequestRow {
   status: string;
   assigned_to: string | null;
   created_at: string;
+  sheet_client_name: string | null;
 }
 
 interface ItemRow {
@@ -112,6 +118,7 @@ async function assembleRequest(row: RequestRow): Promise<ClientRequest> {
     assignedTo: row.assigned_to,
     createdAt: row.created_at,
     items: itemRows.map(rowToItem),
+    sheetClientName: row.sheet_client_name,
   };
 }
 
@@ -297,6 +304,34 @@ export async function assignClientRequestAction(
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Could not assign this request." };
+  }
+}
+
+/**
+ * Admin-only: links this request to its exact "Client" value in the
+ * internal Orders sheet, so the client portal can show real Live
+ * Links/Billing data for it. Restricted to admin (not sales) since a wrong
+ * value here would expose another client's invoices and live links — this
+ * is a deliberate, confirmed match, never a guess. Pass an empty string to
+ * unlink.
+ */
+export async function setClientRequestSheetNameAction(
+  requestId: string,
+  sheetClientName: string
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const session = await auth();
+    if (!session?.user || session.user.activeRole !== "admin") {
+      return { ok: false, error: "Only an admin can link a request to the Orders sheet." };
+    }
+    const value = sheetClientName.trim();
+    await sql`
+      UPDATE client_requests SET sheet_client_name = ${value || null}, updated_at = now() WHERE id = ${requestId}
+    `;
+    revalidatePath("/admin/requests");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not save this link." };
   }
 }
 
