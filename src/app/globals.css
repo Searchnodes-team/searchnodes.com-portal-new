@@ -101,3 +101,12 @@ body {
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
+
+/* Used by the client portal's report builder — hides sidebar/controls and
+   prints just the report document when a client chooses "Print / Save PDF"
+   (which triggers the browser's own print dialog, no PDF library needed). */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
