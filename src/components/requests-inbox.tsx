@@ -8,6 +8,7 @@ import {
   assignClientRequestAction,
   getClientRequestMessages,
   postTeamMessageAction,
+  setClientRequestSheetNameAction,
   updateClientRequestStatusAction,
 } from "@/lib/client-requests";
 import { Badge } from "@/components/badge";
@@ -28,6 +29,9 @@ export default function RequestsInbox({ requests, salesPeople, canAssign }: Requ
   const [messagesForId, setMessagesForId] = useState<string | null>(null);
   const [body, setBody] = useState("");
   const [pending, startTransition] = useTransition();
+  const [sheetName, setSheetName] = useState("");
+  const [sheetNameFor, setSheetNameFor] = useState<string | null>(null);
+  const [sheetNameSaved, setSheetNameSaved] = useState(false);
 
   const selected = requests.find((r) => r.id === selectedId) ?? null;
   const loadingMessages = selectedId !== null && selectedId !== messagesForId;
@@ -44,6 +48,21 @@ export default function RequestsInbox({ requests, salesPeople, canAssign }: Requ
       cancelled = true;
     };
   }, [selectedId]);
+
+  if (selected && sheetNameFor !== selected.id) {
+    setSheetName(selected.sheetClientName ?? "");
+    setSheetNameFor(selected.id);
+    setSheetNameSaved(false);
+  }
+
+  function handleSaveSheetName() {
+    if (!selected) return;
+    startTransition(async () => {
+      const res = await setClientRequestSheetNameAction(selected.id, sheetName);
+      setSheetNameSaved(res.ok);
+      router.refresh();
+    });
+  }
 
   function handleAssign(requestId: string, salesPerson: string) {
     startTransition(async () => {
@@ -148,6 +167,39 @@ export default function RequestsInbox({ requests, salesPeople, canAssign }: Requ
               )}
             </div>
           </div>
+
+          {canAssign && (
+            <div className="mt-3 flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2">
+              <label className="shrink-0 text-xs font-medium text-slate-500" htmlFor="sheet-client-name">
+                Orders-sheet &quot;Client&quot; value
+              </label>
+              <input
+                id="sheet-client-name"
+                value={sheetName}
+                onChange={(e) => {
+                  setSheetName(e.target.value);
+                  setSheetNameSaved(false);
+                }}
+                placeholder="Exact value from the Client column, e.g. Osman"
+                className="flex-1 rounded-md border border-slate-300 px-2 py-1 text-xs"
+              />
+              <button
+                type="button"
+                onClick={handleSaveSheetName}
+                disabled={pending}
+                className="shrink-0 rounded-md bg-slate-700 px-3 py-1 text-xs font-medium text-white hover:bg-slate-800"
+              >
+                {sheetNameSaved ? "Saved" : "Save"}
+              </button>
+            </div>
+          )}
+          {canAssign && (
+            <p className="mt-1 text-[11px] text-slate-400">
+              Set this once the request is Won to show the client their real Live Links &amp; Billing from the
+              Orders sheet — leave it blank until you&apos;ve confirmed the exact name, since a wrong value would
+              show them someone else&apos;s data.
+            </p>
+          )}
 
           {selected.notes && (
             <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">

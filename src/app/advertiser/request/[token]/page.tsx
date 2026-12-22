@@ -1,8 +1,16 @@
 import { notFound } from "next/navigation";
 import { getClientRequestByToken } from "@/lib/client-requests";
+import { getClientOrderViews, type ClientOrderView } from "@/lib/client-orders";
 import AdvertiserShell from "../../shell";
 import { AccountManagerCard, Card, GoldButton, OutlineButton, STATUS_TONE, WelcomeBanner } from "../../ui";
 import RequestChat from "./chat";
+
+const ORDER_STATUS_TONE: Record<ClientOrderView["status"], string> = {
+  Queued: "text-adv-fg-muted",
+  "In Progress": "text-gold-400",
+  Live: "text-emerald-400",
+  "Not Placed": "text-rose-400",
+};
 
 export default async function RequestTrackingPage({
   params,
@@ -14,6 +22,7 @@ export default async function RequestTrackingPage({
   if (!data) notFound();
   const { request, messages } = data;
   const total = request.items.reduce((sum, i) => sum + i.price, 0);
+  const orders = request.sheetClientName ? await getClientOrderViews(request.sheetClientName) : [];
 
   return (
     <AdvertiserShell clientName={request.fullName} clientSubtitle={request.company || "SearchNodes Client"} activeRequestToken={token}>
@@ -61,6 +70,58 @@ export default async function RequestTrackingPage({
                 </div>
               </Card>
             </div>
+
+            {request.sheetClientName && (
+              <div>
+                <h2 className="font-heading mb-3 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
+                  Live Links &amp; Billing
+                </h2>
+                {orders.length === 0 ? (
+                  <Card className="p-4 text-sm text-adv-fg-muted">
+                    No placed orders yet — once one&apos;s underway, it&apos;ll show up here with live status
+                    and billing.
+                  </Card>
+                ) : (
+                  <Card className="divide-y divide-adv-border p-0">
+                    {orders.map((o) => (
+                      <div key={o.orderId} className="p-4">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="min-w-0">
+                            <div className="font-medium">{o.website || o.orderId}</div>
+                            <div className="mt-0.5 truncate text-xs text-adv-fg-faint">
+                              {o.linkType}
+                              {o.targetUrl ? ` · → ${o.targetUrl}` : ""}
+                            </div>
+                            {o.liveUrl && (
+                              <a
+                                href={o.liveUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="mt-1 inline-block truncate text-xs text-gold-400 hover:text-gold-300"
+                              >
+                                {o.liveUrl}
+                              </a>
+                            )}
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <div className={`text-xs font-semibold ${ORDER_STATUS_TONE[o.status]}`}>
+                              {o.status}
+                            </div>
+                            <div className="font-heading mt-1 font-bold text-gold-400">${o.sellPrice}</div>
+                          </div>
+                        </div>
+                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-adv-fg-faint">
+                          {o.liveDate && <span>Live since {o.liveDate}</span>}
+                          <span>Invoice: {o.invoiceSent ? "Sent" : "Not sent yet"}</span>
+                          <span>Payment: {o.paymentStatus}</span>
+                          {o.clientPaidDate && <span>Paid {o.clientPaidDate}</span>}
+                        </div>
+                      </div>
+                    ))}
+                  </Card>
+                )}
+              </div>
+            )}
 
             <div id="chat" className="scroll-mt-6">
               <h2 className="font-heading mb-1 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">

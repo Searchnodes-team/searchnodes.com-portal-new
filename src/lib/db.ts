@@ -215,6 +215,15 @@ export async function ensureSchema(): Promise<void> {
     )
   `;
 
+  // Links this request to its rows in the internal Orders sheet, so the
+  // client portal can show real Live Links / Billing data once an order is
+  // actually placed. Deliberately NOT auto-matched by name/email — the
+  // Sheet's "Client" column is free text typed by sales, and a wrong guess
+  // here would show one client another client's invoices or live links. An
+  // admin sets this explicitly (see assignClientRequestSheetNameAction)
+  // after confirming the exact "Client" value for that account in the Sheet.
+  await sql`ALTER TABLE client_requests ADD COLUMN IF NOT EXISTS sheet_client_name TEXT`;
+
   // The site(s) a client selected for one request. Site details are
   // snapshotted at request time (domain/niche/da/dr/price as shown when they
   // picked it) rather than joined live from catalog_sites, so a request
