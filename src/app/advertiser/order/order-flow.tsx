@@ -157,7 +157,7 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
                   onClick={() => setNiche(n)}
                   className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition ${
                     niche === n
-                      ? "bg-brand-500/25 text-brand-200"
+                      ? "bg-brand-500 text-white"
                       : "border border-adv-border bg-adv-surface-1 text-adv-fg-muted hover:text-adv-fg"
                   }`}
                 >
@@ -182,7 +182,7 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
               </select>
               <div className="flex items-center gap-2">
                 <label htmlFor="min-dr-range" className="whitespace-nowrap text-xs text-adv-fg-muted">
-                  Min DR: <span className="font-mono tabular-nums text-adv-fg">{minDr}</span>
+                  Min DR: <span className="font-adv-mono tabular-nums text-adv-fg">{minDr}</span>
                 </label>
                 <input
                   id="min-dr-range"
@@ -208,11 +208,11 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
           <div className="mt-4 overflow-x-auto rounded-xl border border-adv-border">
             {filtered.length === 0 ? (
               <div className="p-10 text-center text-sm text-adv-fg-faint">
-                No sites match these filters — try widening your search.
+                No sites match these filters. Try widening your search.
               </div>
             ) : (
               <table className="w-full border-collapse text-left text-sm">
-                <thead className="bg-adv-surface-1 text-xs uppercase tracking-wide text-adv-fg-faint">
+                <thead className="bg-adv-surface-1 text-xs text-adv-fg-faint">
                   <tr>
                     <th className="px-4 py-3">Publisher &amp; Niche</th>
                     <th className="px-4 py-3">Region</th>
@@ -236,26 +236,26 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
                         <td className="px-4 py-3">
                           <div className="font-medium text-adv-fg">{site.domain}</div>
                           <div className="text-xs text-adv-fg-faint">
-                            {site.niche} · DA {site.da} · {site.turnaroundDays}d turnaround
+                            {site.niche}, DA {site.da}, {site.turnaroundDays}-day turnaround
                           </div>
                         </td>
                         <td className="px-4 py-3 text-adv-fg-muted">{site.country}</td>
-                        <td className="px-4 py-3 font-mono tabular-nums text-adv-fg">{site.dr}</td>
-                        <td className="px-4 py-3 font-mono tabular-nums text-adv-fg-muted">
+                        <td className="px-4 py-3 font-adv-mono tabular-nums text-adv-fg">{site.dr}</td>
+                        <td className="px-4 py-3 font-adv-mono tabular-nums text-adv-fg-muted">
                           {site.traffic.toLocaleString()}
                         </td>
-                        <td className="px-4 py-3 font-mono tabular-nums text-gold-400">${site.price}</td>
+                        <td className="px-4 py-3 font-adv-mono tabular-nums text-adv-fg">${site.price}</td>
                         <td className="px-4 py-3 text-right">
                           <button
                             type="button"
                             onClick={() => toggleSite(site)}
                             className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                               isSelected
-                                ? "bg-emerald-500/20 text-emerald-300"
-                                : "bg-brand-500/20 text-brand-200 hover:bg-brand-500/30"
+                                ? "text-emerald-600"
+                                : "bg-brand-500 text-white hover:bg-brand-600"
                             }`}
                           >
-                            {isSelected ? "✓ Added" : "+ Add to Order"}
+                            {isSelected ? "Added" : "Add to Order"}
                           </button>
                         </td>
                       </tr>
@@ -268,13 +268,13 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
 
           {selectedList.length > 0 && (
             <div className="sticky bottom-4 mt-6">
-              <Card className="flex items-center justify-between gap-4 border-gold-400/30 bg-adv-card/95 p-4 shadow-2xl backdrop-blur">
+              <Card className="flex items-center justify-between gap-4 border-brand-500/30 bg-adv-card/95 p-4 shadow-2xl backdrop-blur">
                 <div className="text-sm">
                   <span className="font-semibold text-adv-fg">{selectedList.length}</span> site
-                  {selectedList.length === 1 ? "" : "s"} selected ·{" "}
-                  <span className="font-semibold text-gold-400">${total}</span> total
+                  {selectedList.length === 1 ? "" : "s"} selected,{" "}
+                  <span className="font-semibold text-brand-600">${total}</span> total
                 </div>
-                <GoldButton onClick={goToStep2}>Continue →</GoldButton>
+                <GoldButton onClick={goToStep2}>Continue to Checkout</GoldButton>
               </Card>
             </div>
           )}
@@ -294,7 +294,7 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
                 <div className="mb-3 flex items-center justify-between">
                   <span className="font-medium">{site.domain}</span>
                   <span className="text-xs text-adv-fg-faint">
-                    DA {site.da} · DR {site.dr} · ${site.price}
+                    DA {site.da}, DR {site.dr}, ${site.price}
                   </span>
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -320,7 +320,7 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
           </div>
 
           <Card className="mt-6 space-y-4 p-5">
-            <h2 className="font-heading text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
+            <h2 className="font-heading text-sm font-bold text-adv-fg-muted">
               Your Contact Details
             </h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -347,7 +347,7 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={4}
-                placeholder="Anything else we should know — budget, timeline, article you already have, etc."
+                placeholder="Anything else we should know: budget, timeline, article you already have, etc."
                 className={inputClass}
               />
             </Field>
@@ -361,7 +361,7 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
 
           <div className="mt-6 flex items-center justify-between">
             <OutlineButton onClick={() => setStep(1)}>← Back to Inventory</OutlineButton>
-            <GoldButton onClick={goToReview}>Review Order →</GoldButton>
+            <GoldButton onClick={goToReview}>Review Order</GoldButton>
           </div>
         </div>
       )}
@@ -377,7 +377,7 @@ export default function OrderFlow({ sites, niches, countries }: OrderFlowProps) 
                 <div className="min-w-0">
                   <div className="font-medium">{site.domain}</div>
                   <div className="mt-0.5 truncate text-xs text-adv-fg-faint">
-                    → {details[site.domain]?.targetUrl || "no target URL set"} · anchor: &quot;
+                    Target: {details[site.domain]?.targetUrl || "no target URL set"}, anchor: &quot;
                     {details[site.domain]?.anchorText || "none"}&quot;
                   </div>
                 </div>

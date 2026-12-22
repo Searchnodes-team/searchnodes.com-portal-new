@@ -46,7 +46,7 @@ export default async function RequestTrackingPage({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_18rem]">
           <div className="space-y-6">
             <div id="orders" className="no-print scroll-mt-6">
-              <h2 className="font-heading mb-3 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
+              <h2 className="font-heading mb-3 text-sm font-bold text-adv-fg-muted">
                 My Orders
               </h2>
               <Card className="divide-y divide-adv-border p-0">
@@ -55,8 +55,8 @@ export default async function RequestTrackingPage({
                     <div className="min-w-0">
                       <div className="font-medium">{item.domain}</div>
                       <div className="mt-0.5 truncate text-xs text-adv-fg-faint">
-                        {item.niche} · DA {item.da} · DR {item.dr}
-                        {item.targetUrl ? ` · → ${item.targetUrl}` : ""}
+                        {item.niche}, DA {item.da}, DR {item.dr}
+                        {item.targetUrl ? ` (target: ${item.targetUrl})` : ""}
                       </div>
                     </div>
                     <div
@@ -75,13 +75,13 @@ export default async function RequestTrackingPage({
             </div>
 
             <div id="live-links" className="no-print scroll-mt-6">
-              <h2 className="font-heading mb-3 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
+              <h2 className="font-heading mb-3 text-sm font-bold text-adv-fg-muted">
                 Live Links
               </h2>
               {!request.sheetClientName || orders.length === 0 ? (
                 <Card className="p-4 text-sm text-adv-fg-muted">
                   {request.sheetClientName
-                    ? "No placed orders yet — once one's underway, it'll show up here with live status."
+                    ? "No placed orders yet. Once one's underway, it'll show up here with live status."
                     : "Nothing live yet. Once your order is placed and underway, you'll see real-time status and links here."}
                 </Card>
               ) : (
@@ -93,7 +93,7 @@ export default async function RequestTrackingPage({
                           <div className="font-medium">{o.website || o.orderId}</div>
                           <div className="mt-0.5 truncate text-xs text-adv-fg-faint">
                             {o.linkType}
-                            {o.targetUrl ? ` · → ${o.targetUrl}` : ""}
+                            {o.targetUrl ? ` (target: ${o.targetUrl})` : ""}
                           </div>
                           {o.liveUrl && (
                             <a
@@ -119,13 +119,13 @@ export default async function RequestTrackingPage({
             </div>
 
             <div id="billing" className="no-print scroll-mt-6">
-              <h2 className="font-heading mb-3 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
+              <h2 className="font-heading mb-3 text-sm font-bold text-adv-fg-muted">
                 Billing
               </h2>
               {!request.sheetClientName || orders.length === 0 ? (
                 <Card className="p-4 text-sm text-adv-fg-muted">
                   {request.sheetClientName
-                    ? "No invoices yet — they'll appear here once an order is placed."
+                    ? "No invoices yet. They'll appear here once an order is placed."
                     : "No invoices yet. These show up once your first order is placed."}
                 </Card>
               ) : (
@@ -144,18 +144,18 @@ export default async function RequestTrackingPage({
             </div>
 
             <div id="reports" className="scroll-mt-6">
-              <h2 className="font-heading no-print mb-3 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
+              <h2 className="font-heading no-print mb-3 text-sm font-bold text-adv-fg-muted">
                 Reports
               </h2>
               <ReportBuilder orders={orders} defaultBrandName="SearchNodes" />
             </div>
 
             <div id="chat" className="no-print scroll-mt-6">
-              <h2 className="font-heading mb-1 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
+              <h2 className="font-heading mb-1 text-sm font-bold text-adv-fg-muted">
                 Message Your Account Team
               </h2>
               <p className="mb-3 text-xs text-adv-fg-faint">
-                Questions, changes to your requirements, or an article you want to attach — send it here.
+                Questions, changes to your requirements, or an article you want to attach: send it here.
               </p>
               <RequestChat token={token} messages={messages} />
             </div>
@@ -164,7 +164,7 @@ export default async function RequestTrackingPage({
           <div className="no-print space-y-4">
             <AccountManagerCard name={request.assignedTo} />
             <Card className="p-4 text-sm">
-              <div className="text-xs font-medium uppercase tracking-wide text-adv-fg-faint">Request Details</div>
+              <div className="text-xs font-medium text-adv-fg-faint">Request Details</div>
               <dl className="mt-3 space-y-2 text-xs">
                 <div className="flex justify-between gap-2">
                   <dt className="text-adv-fg-faint">Email</dt>

@@ -86,10 +86,10 @@ function subscribeToTheme(callback: () => void) {
   };
 }
 function getThemeSnapshot(): "dark" | "light" {
-  return window.localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
+  return window.localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
 }
 function getThemeServerSnapshot(): "dark" | "light" {
-  return "dark";
+  return "light";
 }
 
 function ThemeToggle({ theme, onToggle }: { theme: "dark" | "light"; onToggle: () => void }) {
@@ -160,10 +160,10 @@ export default function AdvertiserShell({
   const chatHref = activeRequestToken ? "#chat" : null;
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-7xl">
-      <aside className="no-print hidden w-64 shrink-0 flex-col border-r border-white/10 bg-brand-ink/60 px-4 py-6 sm:flex">
-        <Link href="/advertiser" className="font-heading px-2 text-lg font-extrabold tracking-tight">
-          Search<span className="sn-wordmark-accent">Nodes</span>
+    <div data-theme={theme === "dark" ? "dark" : undefined} className="mx-auto flex min-h-screen max-w-7xl bg-adv-bg">
+      <aside className="no-print hidden w-64 shrink-0 flex-col border-r border-adv-border bg-adv-card px-4 py-6 shadow-[1px_0_2px_rgba(23,23,40,0.04)] sm:flex">
+        <Link href="/advertiser" className="font-heading px-2 text-lg font-bold tracking-tight text-adv-fg">
+          Search<span className="text-brand-500">Nodes</span>
         </Link>
 
         <nav className="mt-8 flex flex-1 flex-col gap-1">
@@ -176,8 +176,8 @@ export default function AdvertiserShell({
                 className={clsx(
                   "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition",
                   active
-                    ? "border-l-2 border-gold-400 bg-brand-500/15 text-white"
-                    : "border-l-2 border-transparent text-white/55 hover:bg-white/5 hover:text-white"
+                    ? "bg-brand-500 text-white shadow-[0_4px_10px_rgba(109,79,235,0.25)]"
+                    : "text-adv-fg-muted hover:bg-adv-surface-2 hover:text-adv-fg"
                 )}
               >
                 {item.icon}
@@ -187,26 +187,23 @@ export default function AdvertiserShell({
           })}
         </nav>
 
-        <div className="mt-auto rounded-xl border border-brand-card-border bg-brand-card p-3">
+        <div className="mt-auto rounded-xl border border-adv-border bg-adv-surface-2 p-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-gold-500 to-gold-600 text-xs font-bold text-white">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-500 text-xs font-bold text-white">
               {(clientName ?? "?").slice(0, 1).toUpperCase()}
             </div>
             <div className="min-w-0">
-              <div className="truncate text-sm font-medium text-white">{clientName ?? "Guest"}</div>
-              <div className="truncate text-xs text-white/40">{clientSubtitle ?? "SearchNodes Client"}</div>
+              <div className="truncate text-sm font-medium text-adv-fg">{clientName ?? "Guest"}</div>
+              <div className="truncate text-xs text-adv-fg-faint">{clientSubtitle ?? "SearchNodes Client"}</div>
             </div>
           </div>
         </div>
       </aside>
 
-      <main
-        data-theme={theme === "light" ? "light" : undefined}
-        className="min-w-0 flex-1 bg-adv-bg px-5 py-6 text-adv-fg sm:px-8 sm:py-8"
-      >
+      <main className="min-w-0 flex-1 bg-adv-bg px-5 py-6 text-adv-fg sm:px-8 sm:py-8">
         <div className="no-print mb-5 flex items-center justify-between gap-3">
-          <Link href="/advertiser" className="font-heading text-lg font-extrabold tracking-tight sm:hidden">
-            Search<span className="sn-wordmark-accent">Nodes</span>
+          <Link href="/advertiser" className="font-heading text-lg font-bold tracking-tight text-adv-fg sm:hidden">
+            Search<span className="text-brand-500">Nodes</span>
           </Link>
           <span className="hidden text-xs text-adv-fg-faint sm:inline">
             Need anything? Reach out any time.
@@ -214,7 +211,7 @@ export default function AdvertiserShell({
           <div className="ml-auto flex items-center gap-2">
             <a
               href={chatHref ?? "mailto:support@searchnodes.com"}
-              className="rounded-lg border border-adv-border bg-adv-surface-1 px-3 py-2 text-xs font-medium text-adv-fg-muted transition hover:bg-adv-surface-2 hover:text-adv-fg"
+              className="rounded-lg border border-adv-border bg-adv-surface-1 px-3 py-2 text-xs font-medium text-adv-fg-muted shadow-[0_1px_2px_rgba(23,23,40,0.04)] transition hover:bg-adv-surface-2 hover:text-adv-fg"
             >
               Message Support
             </a>

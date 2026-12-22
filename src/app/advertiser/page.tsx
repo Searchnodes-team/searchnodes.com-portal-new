@@ -15,7 +15,7 @@ export default async function AdvertiserLandingPage() {
       <div className="space-y-6">
         <WelcomeBanner
           title="Place your link building order"
-          subtitle="Browse real, vetted publisher sites and tell us your requirements — our team takes it from there."
+          subtitle="Browse real, vetted publisher sites and tell us your requirements, and our team takes it from there."
           stats={[
             { value: `${sites.length}`, label: "Sites in inventory" },
             { value: `${filterOptions.niches.length}`, label: "Niches covered" },
@@ -27,7 +27,7 @@ export default async function AdvertiserLandingPage() {
         />
 
         <div>
-          <h2 className="font-heading mb-3 text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
+          <h2 className="font-heading mb-3 text-sm font-bold text-adv-fg-muted">
             What are you looking for?
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -48,7 +48,7 @@ export default async function AdvertiserLandingPage() {
             <ServiceTile
               href="/advertiser/order"
               title="Link Insertions"
-              description="Your link added into an existing, already-ranking page — faster turnaround."
+              description="Your link added into an existing, already-ranking page for a faster turnaround."
               icon={
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.75}>
                   <path
@@ -78,11 +78,11 @@ export default async function AdvertiserLandingPage() {
 
         <div>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-heading text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
+            <h2 className="font-heading text-sm font-bold text-adv-fg-muted">
               Top Picks This Week
             </h2>
             <a href="/advertiser/order" className="text-xs font-medium text-gold-500 hover:text-gold-400">
-              Browse all {sites.length} sites →
+              Browse all {sites.length} sites
             </a>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -113,7 +113,7 @@ export default async function AdvertiserLandingPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <TrustTile
             title="100% White Hat"
-            description="Every placement follows Google's guidelines — no PBNs, no link farms."
+            description="Every placement follows Google's guidelines: no PBNs, no link farms."
           />
           <TrustTile
             title="Verified Metrics"

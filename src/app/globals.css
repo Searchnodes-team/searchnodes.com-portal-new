@@ -4,32 +4,47 @@
   --background: #ffffff;
   --foreground: #171717;
 
-  /* SearchNodes brand, pulled from searchnodes.com */
-  --brand-50: #f5f3ff;
+  /* SearchNodes brand — client portal accent (single violet scale, no
+     separate gold accent; confirmed against the approved portal design). */
+  --brand-50: #f6f4fc;
   --brand-100: #ede9fe;
-  --brand-400: #a78bfa;
-  --brand-500: #8b5cf6;
-  --brand-600: #7c3aed;
-  --brand-700: #6d28d9;
-  --brand-ink: #08061a; /* the near-black navy used behind the hero/nav */
-  --brand-ink-alt: #0d0b22; /* slightly lighter alternating section stripe */
-  --brand-card: #15122e; /* card surface on the dark background */
-  --brand-card-border: rgba(124, 58, 237, 0.28);
+  --brand-300: #a996f8;
+  --brand-400: #8b7cf6;
+  --brand-500: #6d4feb;
+  --brand-600: #5b3fd9;
+  --brand-700: #4c32b8;
+  --brand-ink: #08061a; /* near-black navy — still used behind the public marketing hero/nav */
+  --brand-ink-alt: #0d0b22;
+  --brand-card: #15122e; /* card surface on the dark marketing pages */
+  --brand-card-border: rgba(109, 79, 235, 0.28);
 
-  /* Amber/gold accent — used on searchnodes.com for "premium" emphasis
-     (the Authority Link Building page's CTAs and highlighted words). Used
-     in the portal only on the public client-facing catalog. */
-  --gold-400: #fbbf24;
-  --gold-500: #f59e0b;
-  --gold-600: #d97706;
+  /* Kept as an alias for the primary accent so existing "gold-*" component
+     names (GoldButton, etc.) render in the approved violet without a
+     site-wide rename. */
+  --gold-400: #8b7cf6;
+  --gold-500: #6d4feb;
+  --gold-600: #5b3fd9;
 
-  /* Client-portal (advertiser) surface tokens — theme-aware. The sidebar
-     stays permanently dark (brand identity anchor); only the main content
-     area switches between these two sets via data-theme on <main>. */
+  /* Client-portal (advertiser) surface tokens — theme-aware. Light is the
+     default product theme; dark is an optional per-client preference. */
+  --adv-bg: #f7f6fb;
+  --adv-bg-soft: #f3f1fa;
+  --adv-card: #ffffff;
+  --adv-card-border: #ece9f4;
+  --adv-fg: #15121f;
+  --adv-fg-muted: #6e6980;
+  --adv-fg-faint: #9792a8;
+  --adv-border: #ece9f4;
+  --adv-surface-1: #ffffff;
+  --adv-surface-2: #f6f4fc;
+  --adv-input: #ffffff;
+}
+
+[data-theme="dark"] {
   --adv-bg: var(--brand-ink);
   --adv-bg-soft: var(--brand-ink-alt);
   --adv-card: var(--brand-card);
-  --adv-card-border: rgba(124, 58, 237, 0.28);
+  --adv-card-border: rgba(109, 79, 235, 0.28);
   --adv-fg: #ffffff;
   --adv-fg-muted: rgba(255, 255, 255, 0.62);
   --adv-fg-faint: rgba(255, 255, 255, 0.42);
@@ -39,27 +54,16 @@
   --adv-input: rgba(255, 255, 255, 0.05);
 }
 
-[data-theme="light"] {
-  --adv-bg: #f6f4f1;
-  --adv-bg-soft: #ece8e1;
-  --adv-card: #ffffff;
-  --adv-card-border: rgba(124, 58, 237, 0.16);
-  --adv-fg: #19152b;
-  --adv-fg-muted: rgba(25, 21, 43, 0.64);
-  --adv-fg-faint: rgba(25, 21, 43, 0.45);
-  --adv-border: rgba(25, 21, 43, 0.1);
-  --adv-surface-1: rgba(25, 21, 43, 0.04);
-  --adv-surface-2: rgba(25, 21, 43, 0.08);
-  --adv-input: rgba(25, 21, 43, 0.03);
-}
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  /* --font-montserrat is only set inside the public catalog's layout (next/font,
-     scoped to that section); everywhere else this falls back to the body font. */
-  --font-heading: var(--font-montserrat, var(--font-sans)), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* --font-heading-display and --font-advertiser-sans/mono are only set
+     inside the advertiser layout (next/font, scoped to that route segment);
+     everywhere else this falls back to the site body font. */
+  --font-heading: var(--font-heading-display, var(--font-sans)), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-adv-sans: var(--font-advertiser-sans, var(--font-sans)), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-adv-mono: var(--font-advertiser-mono, ui-monospace), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-brand-50: var(--brand-50);
   --color-brand-100: var(--brand-100);

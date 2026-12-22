@@ -81,7 +81,7 @@ export default function ReportBuilder({
       <Card className="p-6">
         <header className="flex flex-col gap-2 border-b border-adv-border pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="text-xs font-semibold text-brand-400">{brandName || "SearchNodes"} · Link Report</div>
+            <div className="text-xs font-semibold text-brand-600">{brandName || "SearchNodes"}: Link Report</div>
             <h3 className="font-heading mt-1 text-lg font-extrabold">Live Backlinks</h3>
           </div>
           <div className="text-sm text-adv-fg-muted sm:text-right">{period}</div>
@@ -103,11 +103,11 @@ export default function ReportBuilder({
         </div>
 
         {liveLinks.length === 0 ? (
-          <p className="mt-4 text-sm text-adv-fg-muted">No live links yet — this report will fill in as orders go live.</p>
+          <p className="mt-4 text-sm text-adv-fg-muted">No live links yet. This report will fill in as orders go live.</p>
         ) : (
           <div className="mt-4 overflow-x-auto rounded-lg border border-adv-border">
             <table className="w-full text-left text-sm">
-              <thead className="bg-adv-surface-1 text-xs uppercase tracking-wide text-adv-fg-faint">
+              <thead className="bg-adv-surface-1 text-xs text-adv-fg-faint">
                 <tr>
                   <th className="px-3 py-2">Publisher</th>
                   <th className="px-3 py-2">Format</th>
@@ -125,7 +125,7 @@ export default function ReportBuilder({
                         <div className="truncate">{o.targetUrl}</div>
                       </td>
                     )}
-                    <td className="px-3 py-2 text-right text-adv-fg-faint">{o.liveDate ?? "—"}</td>
+                    <td className="px-3 py-2 text-right text-adv-fg-faint">{o.liveDate ?? "Not yet"}</td>
                   </tr>
                 ))}
               </tbody>

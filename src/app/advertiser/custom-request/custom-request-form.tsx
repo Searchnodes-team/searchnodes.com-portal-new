@@ -6,9 +6,9 @@ import { createClientRequestAction } from "@/lib/client-requests";
 import { Card, Field, GoldButton, inputClass } from "../ui";
 
 const BUDGET_TIERS = [
-  "DR 40+ · $150–$400 per link",
-  "DR 50+ · $400–$800 per link",
-  "DR 60+ premium · $800+ per link",
+  "DR 40+, $150 to $400 per link",
+  "DR 50+, $400 to $800 per link",
+  "DR 60+ premium, $800+ per link",
 ];
 
 export default function CustomRequestForm() {
@@ -36,7 +36,7 @@ export default function CustomRequestForm() {
       email,
       company,
       country: "",
-      notes: `Custom shortlist request · Budget tier: ${tierBudget}${keywords.trim() ? ` · Keywords/anchors: ${keywords.trim()}` : ""}`,
+      notes: `Custom shortlist request. Budget tier: ${tierBudget}${keywords.trim() ? `. Keywords/anchors: ${keywords.trim()}` : ""}`,
       items: [
         {
           domain: "Custom shortlist request",
@@ -94,7 +94,7 @@ export default function CustomRequestForm() {
       </Card>
 
       <Card className="space-y-4 p-5">
-        <h2 className="font-heading text-sm font-bold uppercase tracking-wide text-adv-fg-muted">
+        <h2 className="font-heading text-sm font-bold text-adv-fg-muted">
           Your Contact Details
         </h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
